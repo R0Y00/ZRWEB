@@ -1,5 +1,4 @@
 {
-  "Origin": "https://inbox.example.com",
   "Listen": "127.0.0.1:8787",
   "FileMiB": 100,
   "TotalMiB": 300,

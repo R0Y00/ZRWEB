@@ -48,20 +48,18 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 func equal(x, y string) bool { return x != "" && subtle.ConstantTimeCompare([]byte(x), []byte(y)) == 1 }
 
 type Config struct {
-	Origin                                         string
 	Listen                                         string
 	FileMiB, TotalMiB, Count, QuotaMiB, ReserveMiB int64
 	Parallel, TempHours                            int
 	Contact, Retention                             string
 }
 
-func defaults(origin string) Config {
-	return Config{strings.TrimRight(origin, "/"), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+func defaults() Config {
+	return Config{"127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
 }
 func (c Config) valid() bool {
-	u, e := url.Parse(c.Origin)
 	h, _, err := net.SplitHostPort(c.Listen)
-	return e == nil && u.Hostname() != "" && u.User == nil && u.Scheme+"://"+u.Host == c.Origin && (u.Scheme == "https" || u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")) && err == nil && net.ParseIP(h).IsLoopback() && c.FileMiB > 0 && c.TotalMiB >= c.FileMiB && c.Count >= 1 && c.Count <= 100 && c.QuotaMiB >= c.TotalMiB && c.ReserveMiB > 0 && c.Parallel > 0 && c.TempHours >= 1
+	return err == nil && net.ParseIP(h).IsLoopback() && c.FileMiB > 0 && c.TotalMiB >= c.FileMiB && c.Count >= 1 && c.Count <= 100 && c.QuotaMiB >= c.TotalMiB && c.ReserveMiB > 0 && c.Parallel > 0 && c.TempHours >= 1
 }
 
 type bucket struct {
@@ -94,14 +92,8 @@ func open(dir string) (*app, error) {
 	if e != nil {
 		return nil, e
 	}
-	if json.Unmarshal(b, &c) != nil {
+	if json.Unmarshal(b, &c) != nil || !c.valid() {
 		return nil, errors.New("invalid config.json")
-	}
-	if origin := os.Getenv("ZR_ORIGIN"); origin != "" {
-		c.Origin = strings.TrimRight(strings.TrimSpace(origin), "/")
-	}
-	if !c.valid() {
-		return nil, errors.New("invalid config.json or ZR_ORIGIN (expected https://your.domain)")
 	}
 	secrets := []string{}
 	for _, name := range []string{"admin", "sync"} {
@@ -134,11 +126,8 @@ func open(dir string) (*app, error) {
 	}
 	return &app{Config: c, dir: dir, pass: secrets[0], key: secrets[1], db: db, sessions: map[string]time.Time{}, buckets: map[string]bucket{}, slots: make(chan struct{}, c.Parallel)}, nil
 }
-func initialize(dir, origin string) error {
-	c := defaults(origin)
-	if !c.valid() {
-		return errors.New("use https://your.domain or http://127.0.0.1:8787")
-	}
+func initialize(dir string) error {
+	c := defaults()
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return e
 	}
@@ -175,11 +164,7 @@ func firstStart(dir string) error {
 	if len(files) > 0 {
 		return fmt.Errorf("missing config.json in nonempty %s: restore the configuration", dir)
 	}
-	origin := strings.TrimSpace(os.Getenv("ZR_ORIGIN"))
-	if origin == "" {
-		origin = "http://127.0.0.1:8787"
-	}
-	return initialize(dir, origin)
+	return initialize(dir)
 }
 
 func main() {
@@ -195,10 +180,7 @@ func main() {
 		cmd = os.Args[1]
 	}
 	if cmd == "init" {
-		if len(os.Args) != 3 {
-			log.Fatal("zrweb init https://your.domain")
-		}
-		if e := initialize(dir, os.Args[2]); e != nil {
+		if e := initialize(dir); e != nil {
 			log.Fatal(e)
 		}
 		fmt.Println("Created", dir, "(admin.secret, sync.secret, config.json)")
@@ -222,8 +204,9 @@ func main() {
 	}
 	defer a.db.Close()
 	if cmd == "links" {
-		fmt.Println(a.Origin + "/admin")
-		for _, s := range a.shops() {
+		local := "http://" + a.Listen
+		fmt.Println(local + "/admin")
+		for _, s := range a.shops(local) {
 			fmt.Println(s.Name, s.URL, s.Active)
 		}
 		return
@@ -321,21 +304,37 @@ func (a *app) slot(w http.ResponseWriter) bool {
 	}
 }
 func (a *app) release() { <-a.slots }
+
+// BaoTa owns the domain mapping. Use the Host preserved by the reverse proxy
+// for this request only. Do not persist it or trust forwarded host headers.
+func requestOrigin(r *http.Request) string {
+	host := strings.ToLower(r.Host)
+	u, err := url.Parse("https://" + host)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.Host != host || strings.HasSuffix(host, ":") {
+		return ""
+	}
+	if r.TLS == nil && (u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback()) {
+		return "http://" + strings.TrimSuffix(host, ":80")
+	}
+	return "https://" + strings.TrimSuffix(host, ":443")
+}
+
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
-	if !strings.EqualFold(r.Host, strings.Split(a.Origin, "//")[1]) {
-		fail(w, 421, "站点域名不匹配")
+	origin := requestOrigin(r)
+	if origin == "" {
+		fail(w, 421, "站点地址无效")
 		return
 	}
 	if r.Method != "GET" && r.Method != "POST" {
 		fail(w, 405, "方法不支持")
 		return
 	}
-	if r.Method == "POST" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.Origin {
+	if r.Method == "POST" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin {
 		fail(w, 403, "来源无效")
 		return
 	}
@@ -365,7 +364,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasPrefix(p, "/manage/") {
-		a.manage(w, r)
+		a.manage(w, r, origin)
 		return
 	}
 	if strings.HasPrefix(p, "/api/v1/") {

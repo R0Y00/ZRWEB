@@ -10,12 +10,12 @@
 
 ## 首次安装
 
-请在宝塔终端以 root 执行。先为服务器配置此私有仓库的只读 Deploy Key，确认能用 SSH 访问 GitHub。使用专用域名，将下方示例域名换成自己的域名。仓库和私有数据都放在网站根目录以外。
+请在宝塔终端以 root 执行。先为服务器配置此私有仓库的只读 Deploy Key，确认能用 SSH 访问 GitHub。仓库和私有数据都放在网站根目录以外。
 
 ```bash
 git clone --depth 1 git@github.com:R0Y00/ZRWEB.git /opt/zrweb
 cd /opt/zrweb
-bash deploy/install.sh https://inbox.example.com
+bash deploy/install.sh
 ```
 
 安装脚本创建低权限用户 zrweb、/var/lib/zrweb 私有目录、/usr/local/bin/zrweb 和同名 systemd 服务，启用开机自启并检测本机健康状态。它不会配置宝塔、证书或 DNS。安装需要 git、curl、runuser、useradd、sha256sum 和可用的 8787 端口。
@@ -55,7 +55,7 @@ systemctl restart zrweb
 
 ## 容量、成本与隐私
 
-编辑 `/var/lib/zrweb/config.json` 后重启生效，见[配置示例](../deploy/config.example.json)。Origin 须与公开地址完全一致，不带尾斜杠。变更监听端口时同步修改反代。
+编辑 `/var/lib/zrweb/config.json` 后重启生效，见[配置示例](../deploy/config.example.json)。域名仅在宝塔配置。变更监听端口时同步修改反代。
 
 |项目|默认设置|
 |---|---|
@@ -77,7 +77,7 @@ Go 1.25.6，依赖锁定见 go.mod、go.sum 和 THIRD_PARTY.txt。Windows 运行
 
 ```powershell
 $env:ZR_DATA='preview'
-.\dist\zrweb-preview.exe init http://127.0.0.1:8787
+.\dist\zrweb-preview.exe init
 .\dist\zrweb-preview.exe links
 .\dist\zrweb-preview.exe serve
 ```

@@ -23,7 +23,7 @@ type Shop struct {
 	Today  int    `json:"today"`
 }
 
-func (a *app) shops() []Shop {
+func (a *app) shops(origin string) []Shop {
 	rows, e := a.db.Query(`SELECT id,name,token,active,
  (SELECT count(*) FROM (SELECT min(stamp) t FROM subs WHERE shop=shops.id GROUP BY okey) WHERE t>=?),
  (SELECT count(*) FROM subs WHERE shop=shops.id AND stamp>=?) FROM shops ORDER BY rowid`, now()[:10], now()[:10])
@@ -38,12 +38,12 @@ func (a *app) shops() []Shop {
 		if rows.Scan(&s.ID, &s.Name, &token, &s.Active, &s.Orders, &s.Today) != nil {
 			return nil
 		}
-		s.URL = a.Origin + "/s/" + token
+		s.URL = origin + "/s/" + token
 		list = append(list, s)
 	}
 	return list
 }
-func (a *app) manage(w http.ResponseWriter, r *http.Request) {
+func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 	p := strings.TrimPrefix(r.URL.Path, "/manage/")
 	post := r.Method == "POST"
 	if post && r.Header.Get("X-Inbox") != "1" {
@@ -51,7 +51,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cookie := func(v string, age int) {
-		http.SetCookie(w, &http.Cookie{Name: "zr_session", Value: v, Path: "/manage", Secure: strings.HasPrefix(a.Origin, "https:"), HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: age})
+		http.SetCookie(w, &http.Cookie{Name: "zr_session", Value: v, Path: "/manage", Secure: strings.HasPrefix(origin, "https:"), HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: age})
 	}
 	if p == "login" && post {
 		if !a.allow(r, "login", 8) {
@@ -73,7 +73,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request) {
 				delete(a.sessions, t)
 			}
 		}
-		a.sessions[k] = time.Now().Add(12 * time.Hour)
+		a.sessions[origin+"/"+k] = time.Now().Add(12 * time.Hour)
 		a.mu.Unlock()
 		cookie(k, 43200)
 		ok(w, M{"ok": true})
@@ -85,9 +85,9 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	valid := time.Now().Before(a.sessions[c.Value])
+	valid := time.Now().Before(a.sessions[origin+"/"+c.Value])
 	if post && p == "logout" {
-		delete(a.sessions, c.Value)
+		delete(a.sessions, origin+"/"+c.Value)
 	}
 	a.mu.Unlock()
 	if !valid {
@@ -153,7 +153,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request) {
 			internal(w)
 			return
 		}
-		shops := a.shops()
+		shops := a.shops(origin)
 		if shops == nil {
 			internal(w)
 			return
@@ -175,7 +175,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		ok(w, M{"shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
 	case "qr":
-		for _, s := range a.shops() {
+		for _, s := range a.shops(origin) {
 			if s.ID == q.Get("shop") {
 				png, e := qr.Encode(s.URL, qr.Medium, 512)
 				if e != nil {
