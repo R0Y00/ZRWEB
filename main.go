@@ -48,6 +48,7 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 func equal(x, y string) bool { return x != "" && subtle.ConstantTimeCompare([]byte(x), []byte(y)) == 1 }
 
 type Config struct {
+	Delivery                                       deliveryConfig
 	Listen                                         string
 	FileMiB, TotalMiB, Count, QuotaMiB, ReserveMiB int64
 	Parallel, TempHours                            int
@@ -55,7 +56,7 @@ type Config struct {
 }
 
 func defaults() Config {
-	return Config{"127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+	return Config{deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
 }
 func (c Config) valid() bool {
 	h, _, err := net.SplitHostPort(c.Listen)
@@ -67,6 +68,7 @@ type bucket struct {
 	n      int
 }
 type app struct {
+	center *center
 	Config
 	dir, pass, key string
 	db             *sql.DB
@@ -87,7 +89,7 @@ CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,stamp TEXT,subject TEX
 `
 
 func open(dir string) (*app, error) {
-	var c Config
+	c := defaults()
 	b, e := os.ReadFile(filepath.Join(dir, "config.json"))
 	if e != nil {
 		return nil, e
@@ -214,11 +216,22 @@ func main() {
 	if cmd != "serve" {
 		log.Fatal("commands: init serve links rotate-admin rotate-sync")
 	}
+	if a.Delivery.Mode != "off" {
+		a.center, e = newCenter(a)
+		if e != nil {
+			log.Println("Delivery disabled:", e)
+		} else {
+			defer a.center.db.Close()
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
 		for {
 			a.cleanup()
+			if a.center != nil {
+				a.center.expire()
+			}
 			select {
 			case <-ctx.Done():
 				return
@@ -250,7 +263,7 @@ func send(w http.ResponseWriter, n int, v any) {
 }
 func ok(w http.ResponseWriter, v any) { send(w, 200, v) }
 func fail(w http.ResponseWriter, n int, msg string) {
-	send(w, n, M{"error": M{"code": n, "message": msg}})
+	send(w, n, M{"request_id": w.Header().Get("X-Request-ID"), "error": M{"code": n, "message": msg}})
 }
 func internal(w http.ResponseWriter) { fail(w, 500, "暂时无法保存，请稍后重试") }
 func missing(w http.ResponseWriter)  { fail(w, 404, "内容不存在或入口已暂停") }
@@ -321,6 +334,7 @@ func requestOrigin(r *http.Request) string {
 
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
+	h.Set("X-Request-ID", id("req_"))
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
@@ -330,11 +344,11 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 421, "站点地址无效")
 		return
 	}
-	if r.Method != "GET" && r.Method != "POST" {
+	if r.Method != "GET" && r.Method != "POST" && !(r.Method == "PUT" && strings.HasPrefix(r.URL.Path, "/api/v1/uploads/")) {
 		fail(w, 405, "方法不支持")
 		return
 	}
-	if r.Method == "POST" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin {
+	if r.Method != "GET" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin {
 		fail(w, 403, "来源无效")
 		return
 	}
@@ -352,11 +366,19 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch p {
-	case "/style.css", "/form.js", "/admin.js", "/mark.svg":
+	case "/style.css", "/form.js", "/admin.js", "/mark.svg", "/delivery.js", "/pickup.js", "/delivery.css":
 		http.ServeFileFS(w, r, pages, "web"+p)
 		return
 	case "/admin":
 		http.ServeFileFS(w, r, pages, "web/admin.html")
+		return
+	}
+	if strings.HasPrefix(p, "/d/") || strings.HasPrefix(p, "/api/v1/deliveries") || strings.HasPrefix(p, "/api/v1/uploads/") {
+		if a.center == nil {
+			missing(w)
+			return
+		}
+		a.center.route(w, r, false)
 		return
 	}
 	if strings.HasPrefix(p, "/s/") {

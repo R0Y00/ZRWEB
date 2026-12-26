@@ -1,0 +1,9 @@
+#centers{display:flex;gap:10px;margin-bottom:18px}
+#centers button{font-size:16px;padding:9px 20px}
+#centers .light{background:var(--green);color:white}
+#deliveryFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+#deliveryFilters input,#deliveryFilters select{margin:0;padding:8px;font-size:14px}
+#summary{margin-top:12px;color:var(--sub)}#storage{padding:12px;background:var(--tint);border-radius:10px}
+.controls{flex-wrap:wrap}.controls button{background:var(--tint)}
+.pick{padding:26px}.pick input{letter-spacing:.08em}#download{display:block;text-align:center;margin-bottom:14px}
+@media(max-width:720px){#deliveryFilters{grid-template-columns:1fr 1fr}.pick{padding:18px}#centers button{flex:1}}

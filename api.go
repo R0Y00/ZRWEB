@@ -94,6 +94,14 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 		fail(w, 401, "请重新登录")
 		return
 	}
+	if strings.HasPrefix(p, "deliveries") {
+		if a.center == nil {
+			missing(w)
+			return
+		}
+		a.center.route(w, r, true)
+		return
+	}
 	q := r.URL.Query()
 	if post {
 		if p == "logout" {
@@ -173,7 +181,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 			}
 			events = append(events, M{"time": t, "id": k, "action": s})
 		}
-		ok(w, M{"shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
+		ok(w, M{"delivery": a.center != nil, "shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
 	case "qr":
 		for _, s := range a.shops(origin) {
 			if s.ID == q.Get("shop") {

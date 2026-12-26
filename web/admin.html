@@ -1,12 +1,13 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>收件管理</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/admin.js"></script></head>
-<body><main class="desk">
+<body><link rel="stylesheet" href="/delivery.css"><script defer src="/delivery.js"></script><main class="desk">
 <form class="paper login" id="login" hidden><header class="brand"><img src="/mark.svg" alt="">收件管理</header>
 <label>管理密码<input type="password" id="pass" autocomplete="current-password" required></label>
 <p class="error" id="err"></p><button class="primary">登录</button></form>
 <div id="panel" hidden>
 <header class="brand"><img src="/mark.svg" alt="">收件管理<button class="push" id="events">操作记录</button><button id="logout">退出</button></header>
-<div class="stats" id="stats"></div>
+<nav id="centers" hidden><button class="light" id="inboxTab">收件箱</button><button id="deliveryTab">交付中心</button></nav>
+<div id="inboxPanel"><div class="stats" id="stats"></div>
 <section class="paper inbox"><div class="top"><h2>全部订单</h2><button id="refresh">刷新</button></div>
 <form id="filters">
 <select name="shop" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
@@ -16,5 +17,16 @@
 <button class="light">筛选</button><button type="reset">重置</button></form>
 <div id="orders"></div><div id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section>
 </div>
+<section id="outbox" class="paper inbox" hidden>
+<div class="top"><h2>交付中心</h2><button id="refreshDelivery">刷新</button></div>
+<p id="summary"></p><details><summary>容量与历史文件</summary><div id="storage"></div></details>
+<form id="deliveryFilters">
+<select name="shop_id" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
+<input name="order_key" placeholder="完整单号或内部编号"><input type="date" name="date" aria-label="发布时间"><input name="version" placeholder="当前版本">
+<select name="state" aria-label="链接状态"><option value="">全部状态</option><option value="draft">未发布</option><option value="active">有效</option><option value="expired">已过期</option><option value="revoked">已撤销</option></select>
+<select name="downloaded" aria-label="下载请求"><option value="">全部下载情况</option><option value="true">有下载请求</option><option value="false">未请求</option></select>
+<select name="test" aria-label="订单类型"><option value="">全部类型</option><option value="false">正式单</option><option value="true">测试单</option></select>
+<button class="light">筛选</button></form>
+<div id="deliveries"></div></section></div>
 <dialog id="drawer"><div class="top"><h2 id="heading"></h2><button id="close">关闭</button></div><div id="detail"></div></dialog>
 </main></body></html>

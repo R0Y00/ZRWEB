@@ -1,10 +1,20 @@
 # ZRWEB · 宝塔面板部署
 
+## 交付中心 v1
+
+新交付模块默认关闭。旧收件配置和同步凭据继续使用。交付由 Windows 端核准并发布，后台负责取码、复制、延期、撤销、回退和审计。仅上传不会开放下载。交付库和私有文件单独存放在数据目录的 delivery 子目录中。
+
+- [宝塔升级、隔离联调、备份与回滚](docs/DELIVERY_DEPLOY.md)
+- [交付接口、权限与调用示例](docs/DELIVERY_API.md) · [收件 API](docs/API.md)
+- [本版验收状态和虚构数据脚本](docs/DELIVERY_ACCEPTANCE.md)
+
+## 收件站安装
+
 双店手机收件、附件分片续传、私有管理页与 Windows 同步。使用 **宝塔 Linux 面板 → 网站 → Go项目** 托管。适用于 Linux x86_64 + Nginx，程序已编译，服务器无需安装 Go、Node、Python 或 MySQL。全程可以在面板中操作。
 
 ## 1. 文件
 
-- 用宝塔的 Git 工具将私有仓库 `git@github.com:R0Y00/ZRWEB.git` 的 `main` 分支拉到 `/www/zrweb`。私有仓库需要给服务器配置只读访问权限。没有 Git 工具时，在 GitHub 点击 **Code → Download ZIP**，再到宝塔「文件」上传并解压。将解压后的仓库目录改名为 `/www/zrweb`，注意不要多套一层目录。
+- 从公开仓库 `https://github.com/R0Y00/ZRWEB.git` 拉取 `main` 到 `/www/zrweb`。没有 Git 工具时，在 GitHub 点击 **Code → Download ZIP**，再到宝塔「文件」上传并解压。已有项目沿用原仓库目录，不要再部署一份到生产环境。
 - 在宝塔「文件」中新建 **`/www/zrweb-data`**，将属主设为项目运行用户，权限 **700**。此目录单独存放订单、附件、配置和密钥。两个目录都放在站点公开根目录之外。
 - 将 `/www/zrweb/deploy/zrweb-linux-amd64` 权限设为 **755**。项目运行用户须能读取 deploy 目录，代码目录不需要给写权限。
 

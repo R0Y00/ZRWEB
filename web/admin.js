@@ -8,8 +8,8 @@ function link(text,url,download){const a=el('a',text);a.href=url;if(download)a.d
 function btn(text,fn){const b=el('button',text);b.onclick=fn;return b}
 function modal(s){$('heading').textContent=s;$('detail').replaceChildren();if(!$('drawer').open)$('drawer').showModal();$('drawer').scrollTop=0;return $('detail')}
 function logged(on){$('login').hidden=on;$('panel').hidden=!on;if(!on)$('drawer').close()}
-async function api(path,body){
- const r=await fetch('/manage/'+path,body?{method:'POST',headers:{'X-Inbox':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+async function api(path,body,extra={}){
+ const r=await fetch('/manage/'+path,body?{method:'POST',headers:{'X-Inbox':'1','Content-Type':'application/json',...extra},body:JSON.stringify(body)}:{});
  const data=await r.json();
  if(r.status===401)logged(false);
  if(!r.ok)throw Error(data.error.message);return data
@@ -35,7 +35,7 @@ function showShop(s){
  }))
 }
 async function load(){
- dashboard=await api('dashboard');logged(true);const stats=$('stats');stats.replaceChildren();
+ dashboard=await api('dashboard');logged(true);$('centers').hidden=!dashboard.delivery;const stats=$('stats');stats.replaceChildren();
  for(const s of dashboard.shops){
  const card=el('div','','paper stat'),top=el('div','','top');
  top.append(el('strong',s.name+(s.active?'':' · 已暂停')),btn('链接与二维码',()=>showShop(s)));

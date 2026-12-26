@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>资料取件</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/delivery.css"><script defer src="/pickup.js"></script></head>
+<body><main class="wrap">
+<header class="brand"><img src="/mark.svg" alt="">资料取件</header>
+<article class="paper"><div class="hero"><h1 id="title">领取你的资料</h1><p id="desc">输入商家发来的提取码即可下载。</p></div>
+<div class="pick">
+<form id="unlock"><label>提取码<input type="text" name="code" required maxlength="16" autocomplete="off" spellcheck="false" placeholder="8 位提取码，不区分大小写"></label><button class="primary">查看资料</button></form>
+<section id="package" hidden><div id="ticket"></div><a id="download" class="primary">下载文件</a>
+<p class="muted">微信中无法保存文件时，请点右上角「…」，选择在浏览器打开，再输入提取码。更新或授权过期后请重新取件。</p></section>
+<p role="alert" class="error" id="message"></p></div></article></main></body></html>

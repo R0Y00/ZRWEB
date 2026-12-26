@@ -1,4 +1,12 @@
 {
+  "Delivery": {
+    "Mode": "off",
+    "Days": 7,
+    "Parallel": 2,
+    "FileMiB": 300,
+    "QuotaMiB": 2048,
+    "DailyMiB": 4096
+  },
   "Listen": "127.0.0.1:8787",
   "FileMiB": 100,
   "TotalMiB": 300,
