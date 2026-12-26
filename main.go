@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -93,8 +94,14 @@ func open(dir string) (*app, error) {
 	if e != nil {
 		return nil, e
 	}
-	if json.Unmarshal(b, &c) != nil || !c.valid() {
+	if json.Unmarshal(b, &c) != nil {
 		return nil, errors.New("invalid config.json")
+	}
+	if origin := os.Getenv("ZR_ORIGIN"); origin != "" {
+		c.Origin = strings.TrimRight(strings.TrimSpace(origin), "/")
+	}
+	if !c.valid() {
+		return nil, errors.New("invalid config.json or ZR_ORIGIN (expected https://your.domain)")
 	}
 	secrets := []string{}
 	for _, name := range []string{"admin", "sync"} {
@@ -152,10 +159,36 @@ func initialize(dir, origin string) error {
 	}
 	return nil
 }
+
+// The panel runs the binary directly. Never regenerate credentials if an
+// existing data directory lost its config or contains an incomplete restore.
+func firstStart(dir string) error {
+	if _, err := os.Stat(filepath.Join(dir, "config.json")); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if len(files) > 0 {
+		return fmt.Errorf("missing config.json in nonempty %s: restore the configuration", dir)
+	}
+	origin := strings.TrimSpace(os.Getenv("ZR_ORIGIN"))
+	if origin == "" {
+		origin = "http://127.0.0.1:8787"
+	}
+	return initialize(dir, origin)
+}
+
 func main() {
 	dir := os.Getenv("ZR_DATA")
 	if dir == "" {
 		dir = "data"
+		if runtime.GOOS == "linux" {
+			dir = "/www/zrweb-data"
+		}
 	}
 	cmd := "serve"
 	if len(os.Args) > 1 {
@@ -177,6 +210,11 @@ func main() {
 		}
 		fmt.Println("Restart the service to apply.")
 		return
+	}
+	if cmd == "serve" && len(os.Args) == 1 {
+		if err := firstStart(dir); err != nil {
+			log.Fatal(err)
+		}
 	}
 	a, e := open(dir)
 	if e != nil {

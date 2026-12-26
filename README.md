@@ -1,81 +1,44 @@
-# ZRWEB · 双店资料收件
+# ZRWEB · 宝塔面板部署
 
-面向微信和手机浏览器的订单资料提交页。两个店铺入口，商家共用一个管理页。支持纯文字、分片续传、补交、独立回执、私有附件、同步校验和手工下载。页面、脚本、图标和二维码生成均随程序提供，不访问外部 CDN。
+双店手机收件、附件分片续传、私有管理页与 Windows 同步。使用 **宝塔 Linux 面板 → 网站 → Go项目** 托管。适用于 Linux x86_64 + Nginx，程序已编译，服务器无需安装 Go、Node、Python 或 MySQL。全程可以在面板中操作。
 
-**部署环境**　Linux x86_64、systemd、宝塔 Nginx。仓库含约 9.8 MiB 的静态可执行文件。无需服务器编译，无需 Docker、Node、外部数据库或运行 Python。ARM 需要另行构建。
+## 1. 文件
 
-## 首次安装
+- 用宝塔的 Git 工具将私有仓库 `git@github.com:R0Y00/ZRWEB.git` 的 `main` 分支拉到 `/www/zrweb`。私有仓库需要给服务器配置只读访问权限。没有 Git 工具时，在 GitHub 点击 **Code → Download ZIP**，再到宝塔「文件」上传并解压。将解压后的仓库目录改名为 `/www/zrweb`，注意不要多套一层目录。
+- 在宝塔「文件」中新建 **`/www/zrweb-data`**，将属主设为项目运行用户，权限 **700**。此目录单独存放订单、附件、配置和密钥。两个目录都放在站点公开根目录之外。
+- 将 `/www/zrweb/deploy/zrweb-linux-amd64` 权限设为 **755**。项目运行用户须能读取 deploy 目录，代码目录不需要给写权限。
 
-请在宝塔终端以 root 执行。先为服务器配置此私有仓库的只读 Deploy Key，确认能用 SSH 访问 GitHub。使用专用域名，将下方示例域名换成自己的域名。仓库和私有数据都放在网站根目录以外。
+## 2. 网站 → Go项目 → 添加项目
 
-```bash
-git clone --depth 1 git@github.com:R0Y00/ZRWEB.git /opt/zrweb
-cd /opt/zrweb
-bash deploy/install.sh https://inbox.example.com
-```
-
-安装脚本创建低权限用户 zrweb、/var/lib/zrweb 私有目录、/usr/local/bin/zrweb 和同名 systemd 服务，启用开机自启并检测本机健康状态。它不会配置宝塔、证书或 DNS。安装需要 git、curl、runuser、useradd、sha256sum 和可用的 8787 端口。
-
-1. 在宝塔为域名建立独立的纯静态站点，配置有效证书和强制 HTTPS。上线前自行确认备案及服务商要求。保留面板证书验证规则。
-2. 将 [deploy/nginx.conf](deploy/nginx.conf) 的 location 放入该站点 HTTPS 的 server 块。已有相同位置的反代请替换，避免同时启用静态缓存、PHP 和重写。检查配置后重载。无需公网开放 8787。代理须保留原域名并覆盖 X-Real-IP。若启用 CDN 或前置代理，另行配置可信来源和禁用缓存。
-3. 打开 `https://你的域名/health` 应看到 `{"ok":true}`。根路径返回 404 属正常现象。打开 `https://你的域名/admin`，使用服务器私有文件 `/var/lib/zrweb/admin.secret` 内的随机密码。会话有效期 12 小时，服务重启需重新登录。
-4. 点击各店的“链接与二维码”，分别复制、下载和试扫。入口可单独暂停或更换。更换后旧链接永久失效，正在上传的用户也受影响。勿把后台或同步凭据发给客户。
-5. 商家电脑仅需 `/var/lib/zrweb/sync.secret`，请经安全渠道传输，文件仅本人可读。先在独立测试实例联调，再发正式入口。[接口及下载示例](docs/API.md) · [测试记录](docs/TEST.md)
-
-## 日常管理
-
-```bash
-cd /opt/zrweb
-systemctl status zrweb
-journalctl -u zrweb -n 50
-# 低峰期冷备，确认目标空间充足并另存到受控的独立介质
-bash deploy/backup.sh /var/backups/zrweb
-# 从受信任的 main 更新，检查改动后安装
-git pull --ff-only
-bash deploy/install.sh
-```
-
-只执行 git pull 不会替换正在运行的程序。宝塔计划任务可定时执行备份命令。备份期间短暂停止收件，脚本打包整个私有目录并生成校验文件，包含客户资料、数据库、配置和密钥，需要限制访问并自行安排保留与异地备份。当前没有自动删除已提交附件的任务。
-
-**回滚**　升级更换程序时旧版存为 /usr/local/bin/zrweb.previous。数据库格式兼容时，停服务后用 `install -m 0755 /usr/local/bin/zrweb.previous /usr/local/bin/zrweb`，再启动服务。若有数据库变更，先核对版本并恢复配套快照。保留升级后的新增订单以便人工合并。
-
-**恢复演练**　用 `sha256sum -c /备份位置/备份名.tar.sha256` 核验自己生成的归档，解到空的私有目录。确认 zrweb 子目录中有 inbox.db、objects、两个 secret 和配置。生产恢复须先停服务并另存完整现状，将恢复的 zrweb 目录放回 /var/lib/，属主和组设为 zrweb，目录权限 0700。启动后核对链接、订单数和文件 SHA-256。恢复旧备份会恢复旧凭据和链接，按需及时轮换。
-
-**凭据轮换**　以 root 执行下面其中一条，再重启服务。同步密钥变化后电脑端也要更新。
-
-```bash
-runuser -u zrweb -- env ZR_DATA=/var/lib/zrweb /usr/local/bin/zrweb rotate-admin
-runuser -u zrweb -- env ZR_DATA=/var/lib/zrweb /usr/local/bin/zrweb rotate-sync
-systemctl restart zrweb
-```
-
-## 容量、成本与隐私
-
-编辑 `/var/lib/zrweb/config.json` 后重启生效，见[配置示例](deploy/config.example.json)。Origin 须与公开地址完全一致，不带尾斜杠。变更监听端口时同步修改反代。
-
-|项目|默认设置|
+| 面板字段 | 填写内容 |
 |---|---|
-|单文件 / 单次 / 数量|100 MiB / 300 MiB / 15 个|
-|上传|每片 2 MiB，每页串行，上传分片和下载共用 3 个并发名额|
-|附件配额|10 GiB，含未提交文件的预留大小，达到 80% 提醒|
-|磁盘保护|保留 1 GiB，剩余少于保留量加一单上限时提醒|
-|临时文件|最后活动后 24 小时起清理，启动时和每小时检查|
-|每 IP 每分钟|全部请求 600 次，登录 8 次，新文件 40 个，提交 15 次|
-|进程|Go 软内存目标 96 MiB，GOMAXPROCS=2，实际内存随并发变化|
+| 项目名称 | `zrweb` |
+| 项目执行文件 | `/www/zrweb/deploy/zrweb-linux-amd64` |
+| 执行命令 | 保持默认，直接运行上面的文件，勿追加参数 |
+| 环境变量 | 已有域名填 `ZR_ORIGIN=https://inbox.example.com`，暂时没有就留空 |
+| 项目端口 | `8787` |
+| 放行端口 | 不勾选 |
+| 运行用户 | 独立低权限用户，或面板默认的 `www`，须与数据目录属主一致 |
+| 开机启动 | 勾选 |
+| 绑定域名 | `inbox.example.com`，暂时没有就留空 |
 
-按每天 20 单、平均 10 MiB 估算，30 天约上传 5.86 GiB，电脑下载一次产生约 5.86 GiB 出站，另算重试、手工下载和异地备份。默认配额约 51 天用完。软件无需付费服务，实际带宽、存储、域名和备份费用按云商套餐计算。请在云服务商面板监测总流量，在管理页关注磁盘和待同步记录。
+**已有域名**时把表中两处示例域名换成自己的。环境变量中保留 https://，绑定域名栏只填域名。首次启动会在空的数据目录中自动生成配置、两店入口、管理员密码和电脑同步凭据。
 
-资料仅用于处理本单。客户无需实名。服务器、数据库或备份管理员都可能读取原件及文字，需事先约定授权、保留期与删除流程，并在配置中调整联系提示。附件以随机名存放，按扩展名、大小检查，未做内容鉴毒，下载后需按不可信文件处理。不要公开数据目录、访问日志或备份。请限制宝塔及 SSH 权限。默认两店由同一管理员和一个同步端共同管理。
+**稍后再绑域名**时先留空绑定域名和环境变量。此时仅接受本机地址。以后在项目「设置 → 域名管理」添加域名，在「项目信息 → 环境变量」添加 `ZR_ORIGIN=https://你的域名`，保存并重启。环境变量优先于 config.json 中的 Origin。
 
-## 本机开发
+## 3. 项目设置 → 外网映射、SSL
 
-Go 1.25.6，依赖锁定见 go.mod、go.sum 和 THIRD_PARTY.txt。Windows 运行 `./build.ps1` 生成 Linux 发布文件和 dist/zrweb-preview.exe。变更 Go 或 web 内容后，重新构建并一起提交 deploy 下的二进制和 SHA256SUMS。
+开启外网映射，确认指向 `127.0.0.1:8787`，在 SSL 中为域名申请或部署证书，开启强制 HTTPS。域名 DNS 需要指向服务器。请按服务商要求处理备案。
 
-```powershell
-$env:ZR_DATA='preview'
-.\dist\zrweb-preview.exe init http://127.0.0.1:8787
-.\dist\zrweb-preview.exe links
-.\dist\zrweb-preview.exe serve
-```
+保留面板生成的反代，避免重复添加 location。反代需透传原域名、覆盖 X-Real-IP、关闭缓存。上传每片 2 MiB，若站点限制更小，在该项目配置中将已有的 client_max_body_size 改为 3m 或更大。不要在同一层重复添加。站点访问日志可能含入口链接及附件标识，请限制访问或关闭。可参考[反代参数](deploy/nginx.conf)和[宝塔官方 Go 项目说明](https://docs.bt.cn/user-guide/site/go)。
 
-init 只需一次。测试数据留在 preview，勿上传到正式服务器。
+## 4. 收件与日常管理
+
+- 后台地址为 `https://你的域名/admin`。管理密码在 `/www/zrweb-data/admin.secret`，在宝塔文件管理中私下查看。登录后点击每家店的「链接与二维码」，分别转发给对应客户。根路径返回 404 是预期行为。
+- 电脑同步使用 `/www/zrweb-data/sync.secret`，密钥只通过安全渠道传给商家。两店共用管理员和同步端。[API 与独立下载示例](docs/API.md)
+- 默认单文件 100 MiB、每次 15 个、合计 300 MiB。附件配额 10 GiB，保留 1 GiB 磁盘，临时件 24 小时过期。已提交资料不自动删除。更改 [配置](deploy/config.example.json) 对应项后在面板重启。
+- **更新**时先在面板停止项目，备份整个 `/www/zrweb-data` 到私有位置，再拉取 main 或更新代码目录。确认文件权限后启动。不要覆盖数据目录。若需回退，恢复上一版代码，若数据库结构有变更须另行处理兼容性。
+- **备份**须覆盖整个数据目录，包括 SQLite 文件、objects 和凭据。可使用面板文件管理在停机期间压缩后转存至私有位置。服务器管理员和拥有相同系统用户权限的程序可读取资料，多站点主机建议使用独立用户。
+- **排查**时在项目设置内查看项目日志。面板托管无需运行 install.sh、backup.sh 或启用 systemd 服务。使用终端独立托管的旧版本说明另存于[备用文档](docs/terminal.md)，其中路径与本方案不同。
+
+本仓库不包含生产凭据或客户资料。Go 1.25.6，依赖见 go.mod、go.sum 和 THIRD_PARTY.txt。
