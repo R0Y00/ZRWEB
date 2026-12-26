@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收件管理</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/admin.js"></script></head>
+<body><main class="desk">
+<form class="paper login" id="login" hidden><header class="brand"><img src="/mark.svg" alt="">收件管理</header>
+<label>管理密码<input type="password" id="pass" autocomplete="current-password" required></label>
+<p class="error" id="err"></p><button class="primary">登录</button></form>
+<div id="panel" hidden>
+<header class="brand"><img src="/mark.svg" alt="">收件管理<button class="push" id="events">操作记录</button><button id="logout">退出</button></header>
+<div class="stats" id="stats"></div>
+<section class="paper inbox"><div class="top"><h2>全部订单</h2><button id="refresh">刷新</button></div>
+<form id="filters">
+<select name="shop" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
+<input type="search" name="q" placeholder="完整编号或尾号">
+<input type="date" name="date" aria-label="提交日期">
+<select name="state" aria-label="状态"><option value="">全部状态</option><option value="received">已收到</option><option value="downloading">下载中</option><option value="verified">已校验</option><option value="review">待核对</option><option value="failed">下载失败</option><option value="cleaned">附件已清理</option></select>
+<button class="light">筛选</button><button type="reset">重置</button></form>
+<div id="orders"></div><div id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section>
+</div>
+<dialog id="drawer"><div class="top"><h2 id="heading"></h2><button id="close">关闭</button></div><div id="detail"></div></dialog>
+</main></body></html>

@@ -1,0 +1,342 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+//go:embed web/*
+var pages embed.FS
+
+const MiB = 1 << 20
+const chunk = 2 * MiB
+
+var zone = time.FixedZone("CST", 8*3600)
+
+func now() string { return time.Now().In(zone).Format(time.RFC3339) }
+func id(prefix string) string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return prefix + hex.EncodeToString(b)
+}
+func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
+func equal(x, y string) bool { return x != "" && subtle.ConstantTimeCompare([]byte(x), []byte(y)) == 1 }
+
+type Config struct {
+	Origin                                         string
+	Listen                                         string
+	FileMiB, TotalMiB, Count, QuotaMiB, ReserveMiB int64
+	Parallel, TempHours                            int
+	Contact, Retention                             string
+}
+
+func defaults(origin string) Config {
+	return Config{strings.TrimRight(origin, "/"), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+}
+func (c Config) valid() bool {
+	u, e := url.Parse(c.Origin)
+	h, _, err := net.SplitHostPort(c.Listen)
+	return e == nil && u.Hostname() != "" && u.User == nil && u.Scheme+"://"+u.Host == c.Origin && (u.Scheme == "https" || u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")) && err == nil && net.ParseIP(h).IsLoopback() && c.FileMiB > 0 && c.TotalMiB >= c.FileMiB && c.Count >= 1 && c.Count <= 100 && c.QuotaMiB >= c.TotalMiB && c.ReserveMiB > 0 && c.Parallel > 0 && c.TempHours >= 1
+}
+
+type bucket struct {
+	minute int64
+	n      int
+}
+type app struct {
+	Config
+	dir, pass, key string
+	db             *sql.DB
+	mu, write      sync.Mutex
+	sessions       map[string]time.Time
+	buckets        map[string]bucket
+	slots          chan struct{}
+}
+
+const schema = `
+CREATE TABLE IF NOT EXISTS shops(id TEXT PRIMARY KEY,name TEXT UNIQUE,token TEXT UNIQUE,active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS subs(seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE,shop TEXT,number TEXT,okey TEXT,batch TEXT,raw TEXT,req TEXT,stamp TEXT,nonce TEXT,fingerprint TEXT,flags TEXT,review INTEGER,state TEXT DEFAULT 'received',reason TEXT DEFAULT '',updated TEXT,ack TEXT DEFAULT '',UNIQUE(shop,nonce));
+CREATE INDEX IF NOT EXISTS orders ON subs(shop,okey,seq);
+CREATE INDEX IF NOT EXISTS sync ON subs(state,seq);
+CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,entry TEXT,name TEXT,size INTEGER,hash TEXT DEFAULT '',touched INTEGER,sub TEXT DEFAULT '',state TEXT DEFAULT 'available');
+CREATE INDEX IF NOT EXISTS owner ON files(sub);
+CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,stamp TEXT,subject TEXT,action TEXT);
+`
+
+func open(dir string) (*app, error) {
+	var c Config
+	b, e := os.ReadFile(filepath.Join(dir, "config.json"))
+	if e != nil {
+		return nil, e
+	}
+	if json.Unmarshal(b, &c) != nil || !c.valid() {
+		return nil, errors.New("invalid config.json")
+	}
+	secrets := []string{}
+	for _, name := range []string{"admin", "sync"} {
+		b, e = os.ReadFile(filepath.Join(dir, name+".secret"))
+		if e != nil || len(strings.TrimSpace(string(b))) < 32 {
+			return nil, errors.New("invalid " + name + ".secret")
+		}
+		secrets = append(secrets, strings.TrimSpace(string(b)))
+	}
+	if secrets[0] == secrets[1] {
+		return nil, errors.New("credentials must differ")
+	}
+	if e = os.MkdirAll(filepath.Join(dir, "objects"), 0700); e != nil {
+		return nil, e
+	}
+	db, e := sql.Open("sqlite", filepath.Join(dir, "inbox.db"))
+	if e != nil {
+		return nil, e
+	}
+	db.SetMaxOpenConns(1)
+	if _, e = db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;" + schema); e != nil {
+		db.Close()
+		return nil, e
+	}
+	for _, s := range [][2]string{{"main", "主店"}, {"branch02", "分店02"}} {
+		if _, e = db.Exec("INSERT OR IGNORE INTO shops(id,name,token) VALUES(?,?,?)", s[0], s[1], id("")); e != nil {
+			db.Close()
+			return nil, e
+		}
+	}
+	return &app{Config: c, dir: dir, pass: secrets[0], key: secrets[1], db: db, sessions: map[string]time.Time{}, buckets: map[string]bucket{}, slots: make(chan struct{}, c.Parallel)}, nil
+}
+func initialize(dir, origin string) error {
+	c := defaults(origin)
+	if !c.valid() {
+		return errors.New("use https://your.domain or http://127.0.0.1:8787")
+	}
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		return e
+	}
+	data, _ := json.MarshalIndent(c, "", "  ")
+	for _, p := range [][2]string{{"config.json", string(data)}, {"admin.secret", id("")}, {"sync.secret", id("") + id("")}} {
+		f, e := os.OpenFile(filepath.Join(dir, p[0]), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if e != nil {
+			return e
+		}
+		_, e = f.WriteString(p[1] + "\n")
+		err := f.Close()
+		if e != nil {
+			return e
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func main() {
+	dir := os.Getenv("ZR_DATA")
+	if dir == "" {
+		dir = "data"
+	}
+	cmd := "serve"
+	if len(os.Args) > 1 {
+		cmd = os.Args[1]
+	}
+	if cmd == "init" {
+		if len(os.Args) != 3 {
+			log.Fatal("zrweb init https://your.domain")
+		}
+		if e := initialize(dir, os.Args[2]); e != nil {
+			log.Fatal(e)
+		}
+		fmt.Println("Created", dir, "(admin.secret, sync.secret, config.json)")
+		return
+	}
+	if cmd == "rotate-admin" || cmd == "rotate-sync" {
+		if e := os.WriteFile(filepath.Join(dir, cmd[7:]+".secret"), []byte(id("")+id("")+"\n"), 0600); e != nil {
+			log.Fatal(e)
+		}
+		fmt.Println("Restart the service to apply.")
+		return
+	}
+	a, e := open(dir)
+	if e != nil {
+		log.Fatal(e)
+	}
+	defer a.db.Close()
+	if cmd == "links" {
+		fmt.Println(a.Origin + "/admin")
+		for _, s := range a.shops() {
+			fmt.Println(s.Name, s.URL, s.Active)
+		}
+		return
+	}
+	if cmd != "serve" {
+		log.Fatal("commands: init serve links rotate-admin rotate-sync")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		for {
+			a.cleanup()
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Hour):
+			}
+		}
+	}()
+	log.Println("listening", a.Listen)
+	server := &http.Server{Addr: a.Listen, Handler: a, ReadHeaderTimeout: 8 * time.Second, ReadTimeout: 3 * time.Minute, WriteTimeout: 30 * time.Minute, IdleTimeout: 55 * time.Second, MaxHeaderBytes: 16384}
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+	<-ctx.Done()
+	timeout, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if server.Shutdown(timeout) != nil {
+		server.Close()
+	}
+}
+
+type M = map[string]any
+
+func send(w http.ResponseWriter, n int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(n)
+	json.NewEncoder(w).Encode(v)
+}
+func ok(w http.ResponseWriter, v any) { send(w, 200, v) }
+func fail(w http.ResponseWriter, n int, msg string) {
+	send(w, n, M{"error": M{"code": n, "message": msg}})
+}
+func internal(w http.ResponseWriter) { fail(w, 500, "暂时无法保存，请稍后重试") }
+func missing(w http.ResponseWriter)  { fail(w, 404, "内容不存在或入口已暂停") }
+func read(w http.ResponseWriter, r *http.Request, v any) bool {
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128*1024))
+	d.DisallowUnknownFields()
+	if d.Decode(v) != nil || d.Decode(new(any)) != io.EOF {
+		fail(w, 400, "请求内容有误，请检查后重试")
+		return false
+	}
+	return true
+}
+func (a *app) allow(r *http.Request, group string, max int) bool {
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if s := r.Header.Get("X-Real-IP"); net.ParseIP(s) != nil {
+		ip = s
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	m := time.Now().Unix() / 60
+	if len(a.buckets) > 8192 {
+		for k, v := range a.buckets {
+			if v.minute != m {
+				delete(a.buckets, k)
+			}
+		}
+		if len(a.buckets) > 8192 {
+			return false
+		}
+	}
+	k := ip + group
+	b := a.buckets[k]
+	if b.minute != m {
+		b = bucket{m, 0}
+	}
+	b.n++
+	a.buckets[k] = b
+	return b.n <= max
+}
+func busy(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "5")
+	fail(w, 429, "请求较多，请稍后重试")
+}
+func (a *app) slot(w http.ResponseWriter) bool {
+	select {
+	case a.slots <- struct{}{}:
+		return true
+	default:
+		busy(w)
+		return false
+	}
+}
+func (a *app) release() { <-a.slots }
+func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
+	if !strings.EqualFold(r.Host, strings.Split(a.Origin, "//")[1]) {
+		fail(w, 421, "站点域名不匹配")
+		return
+	}
+	if r.Method != "GET" && r.Method != "POST" {
+		fail(w, 405, "方法不支持")
+		return
+	}
+	if r.Method == "POST" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.Origin {
+		fail(w, 403, "来源无效")
+		return
+	}
+	p := r.URL.Path
+	if p == "/health" {
+		if a.db.Ping() != nil {
+			internal(w)
+			return
+		}
+		ok(w, M{"ok": true})
+		return
+	}
+	if !a.allow(r, "all", 600) {
+		busy(w)
+		return
+	}
+	switch p {
+	case "/style.css", "/form.js", "/admin.js", "/mark.svg":
+		http.ServeFileFS(w, r, pages, "web"+p)
+		return
+	case "/admin":
+		http.ServeFileFS(w, r, pages, "web/admin.html")
+		return
+	}
+	if strings.HasPrefix(p, "/s/") {
+		a.public(w, r)
+		return
+	}
+	if strings.HasPrefix(p, "/manage/") {
+		a.manage(w, r)
+		return
+	}
+	if strings.HasPrefix(p, "/api/v1/") {
+		if !equal(r.Header.Get("Authorization"), "Bearer "+a.key) {
+			fail(w, 401, "同步凭据无效")
+			return
+		}
+		a.api(w, r, strings.TrimPrefix(p, "/api/v1/"))
+		return
+	}
+	missing(w)
+}

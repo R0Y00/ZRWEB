@@ -1,0 +1,12 @@
+/data/
+/dist/
+/preview/
+/zrweb
+*.exe
+*.db*
+*.log
+*.pyc
+__pycache__/
+*.secret
+.env
+/archives/

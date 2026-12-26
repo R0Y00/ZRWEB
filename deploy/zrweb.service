@@ -1,0 +1,25 @@
+[Unit]
+Description=ZRWEB order inbox
+After=network.target
+
+[Service]
+Type=simple
+User=zrweb
+Group=zrweb
+WorkingDirectory=/var/lib/zrweb
+Environment=ZR_DATA=/var/lib/zrweb
+Environment=GOMEMLIMIT=96MiB
+Environment=GOMAXPROCS=2
+ExecStart=/usr/local/bin/zrweb serve
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/zrweb
+
+[Install]
+WantedBy=multi-user.target

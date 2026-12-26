@@ -1,0 +1,13 @@
+{
+  "Origin": "https://inbox.example.com",
+  "Listen": "127.0.0.1:8787",
+  "FileMiB": 100,
+  "TotalMiB": 300,
+  "Count": 15,
+  "QuotaMiB": 10240,
+  "ReserveMiB": 1024,
+  "Parallel": 3,
+  "TempHours": 24,
+  "Contact": "如需修改或删除资料，请通过原下单渠道联系店铺。",
+  "Retention": "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"
+}
