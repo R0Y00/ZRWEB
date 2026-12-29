@@ -22,7 +22,7 @@ install -d -m 700 -o www -g www /www/zrweb-lab
 su -s /bin/sh www -c 'ZR_DATA=/www/zrweb-lab/data ./zrweb-linux-amd64 support-lab'
 ```
 
-1. 在宝塔 **网站 → Go 项目** 新建独立项目。执行文件选 `/www/wwwroot/ZRWEB-support/deploy/zrweb-linux-amd64`，运行用户 www，启动参数填 `serve-lab /www/zrweb-lab/data`，端口 18787。无需设置环境变量。该命令拒绝没有隔离标记或配置不匹配的目录。**不要留空启动参数**，普通 Linux 启动默认使用正式站常用的 `/www/zrweb-data`。
+1. 在宝塔 **网站 → Go 项目** 新建独立项目。执行文件选 `/www/wwwroot/ZRWEB-support/deploy/zrweb-linux-amd64`，运行用户 www，启动参数填 `serve-lab /www/zrweb-lab/data`，端口 18787。无需设置环境变量。该命令拒绝没有隔离标记或配置不匹配的目录。**不要留空启动参数**，普通启动会使用项目内的 `data/` 或已有的 `/www/zrweb-data`。
 2. 面板没有启动参数栏时，可在独立终端从 deploy 目录运行下方命令，仅供临时联调。保持监听回环地址。需要手机访问时，只在宝塔为测试项目绑定受限访问的测试域名和 HTTPS。按 [Nginx 示例](../deploy/nginx.conf) 把上游端口换成 18787，保留原 Host、X-Real-IP、Authorization 和 Range，关闭缓存、缓冲、含私有路径的访问日志。不要把数据目录配置为网站根目录。
 3. `support-lab` 仅接受新的绝对路径，会生成独立的收件、客服配置、密钥、两店虚构会话及附件。交付配置也设为 test。启动后通过测试项目的 `/admin` 查看 **收件箱 → 主店或分店 → 链接与二维码**。首次模拟请在新增人工会话前执行。重复初始化须使用新目录。禁止把测试目录切为 live。
 4. 更新隔离版时先在面板停止测试项目，冷备后在 `/www/wwwroot/ZRWEB-support` 执行 `git pull --ff-only`，核对 deploy 校验清单再从面板启动。无需重新初始化。

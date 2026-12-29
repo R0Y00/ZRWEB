@@ -19,7 +19,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -172,16 +171,19 @@ func firstStart(dir string) error {
 }
 
 func main() {
-	dir := os.Getenv("ZR_DATA")
-	if dir == "" {
-		dir = "data"
-		if runtime.GOOS == "linux" {
-			dir = "/www/zrweb-data"
-		}
-	}
 	cmd := "serve"
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]
+	}
+	dir := os.Getenv("ZR_DATA")
+	if cmd == "migrate-data" {
+		if len(os.Args) != 2 || dir != "" {
+			log.Fatal("migrate-data 仅用于未指定 ZR_DATA 的宝塔项目，不接受额外参数")
+		}
+		if err := migrateData(); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	lab := cmd == "serve-lab"
 	if lab {
@@ -193,6 +195,12 @@ func main() {
 			log.Fatal("not a support lab")
 		}
 		cmd = "serve"
+	} else if dir == "" && cmd != "support-lab" {
+		var err error
+		dir, err = defaultDataDir()
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 	if cmd == "support-lab" {
 		if err := supportLab(dir); err != nil {
@@ -217,8 +225,11 @@ func main() {
 	}
 	if cmd == "serve" && len(os.Args) == 1 {
 		if err := firstStart(dir); err != nil {
-			log.Fatal(err)
+			log.Fatalf("无法初始化 %s，请检查目录和项目运行用户的写权限：%v", dir, err)
 		}
+	}
+	if cmd == "serve" {
+		log.Print("data directory ", dir)
 	}
 	a, e := open(dir)
 	if e != nil {
@@ -237,7 +248,7 @@ func main() {
 		return
 	}
 	if cmd != "serve" {
-		log.Fatal("commands: init serve links rotate-admin rotate-sync support-lab serve-lab")
+		log.Fatal("commands: init serve links rotate-admin rotate-sync migrate-data support-lab serve-lab")
 	}
 	if a.Delivery.Mode != "off" {
 		a.center, e = newCenter(a)
