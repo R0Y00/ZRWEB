@@ -9,6 +9,8 @@
 __pycache__/
 *.secret
 客服配置*.json
+整站交接*.json
+.private-config-*
 .support-config-*
 .env
 /archives/

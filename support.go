@@ -199,30 +199,15 @@ func (s *support) writePartnerConfig() error {
 	for token, p := range s.keys {
 		shops[p.Shop][p.Role] = token
 	}
-	data, err := json.MarshalIndent(M{
+	root, err := os.OpenRoot(s.app.dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return writePrivateConfig(root, "客服配置.json", M{
 		"mode": s.cfg.Mode, "api_path": "/api/v1/support", "login_path": "/admin",
 		"shops": shops, "staff_password": s.staffPass,
-	}, "", "  ")
-	if err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(s.app.dir, ".support-config-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.Write(append(data, '\n'))
-	if err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	return os.Rename(f.Name(), filepath.Join(s.app.dir, "客服配置.json"))
+	})
 }
 
 func str(m M, k string) string { v, _ := m[k].(string); return v }

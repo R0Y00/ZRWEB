@@ -202,6 +202,15 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	if cmd == "handover" {
+		if len(os.Args) != 3 {
+			log.Fatal("用法：handover https://站点域名")
+		}
+		if err := writeHandover(dir, os.Args[2]); err != nil {
+			log.Fatalf("未生成新交接文件，请勿发送旧副本：%v", err)
+		}
+		return
+	}
 	if cmd == "support-lab" {
 		if err := supportLab(dir); err != nil {
 			log.Fatal(err)
@@ -248,7 +257,7 @@ func main() {
 		return
 	}
 	if cmd != "serve" {
-		log.Fatal("commands: init serve links rotate-admin rotate-sync migrate-data support-lab serve-lab")
+		log.Fatal("commands: init serve links handover rotate-admin rotate-sync migrate-data support-lab serve-lab")
 	}
 	if a.Delivery.Mode != "off" {
 		a.center, e = newCenter(a)
