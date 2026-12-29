@@ -1,0 +1,272 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ZRWEB 订单会话工作台增量接口",
+    "version": "1.0.0",
+    "description": "两店独立授权，默认关闭。POST 另需开通店铺和完整单号。保留既有 support 接口。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1/support/order-desk"
+    }
+  ],
+  "paths": {
+    "/events": {
+      "post": {
+        "operationId": "appendDeskEvent",
+        "description": "按店 project 权限。严格按业务表限制来源与事件。",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,80}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "见开发要求中的错误表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes": {
+      "get": {
+        "operationId": "getDeskChanges",
+        "description": "按店 read 权限，第一次省略 cursor。按追加顺序返回。",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,240}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "见开发要求中的错误表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "shopBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "shop_id",
+          "order_no",
+          "order_key",
+          "unit_id",
+          "version_id",
+          "part_id",
+          "kind",
+          "occurred_at",
+          "expected_revision",
+          "evidence_ref"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,80}$"
+          },
+          "shop_id": {
+            "type": "string",
+            "enum": [
+              "main",
+              "branch02"
+            ]
+          },
+          "order_no": {
+            "type": "string",
+            "pattern": "^[A-Z0-9一-鿿][A-Z0-9一-鿿_-]{0,47}$"
+          },
+          "order_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "unit_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{0,80}$"
+          },
+          "part_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{0,80}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "received",
+              "queued",
+              "making",
+              "reviewing",
+              "fixing",
+              "held",
+              "verified",
+              "packed",
+              "owner_returned",
+              "sent_confirmed",
+              "aftercare",
+              "closed"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740990
+          },
+          "evidence_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{0,80}$"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "revision"
+        ],
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/Event"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "cursor",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,240}$"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "request_id",
+          "retryable"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "shopBearer": []
+    }
+  ]
+}

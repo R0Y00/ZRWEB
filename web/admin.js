@@ -15,7 +15,7 @@ function metric(label,value){
 function link(text,url,download){const a=el('a',text);a.href=url;if(download)a.download=download;return a}
 function btn(text,fn){const b=el('button',text);b.onclick=fn;return b}
 function modal(s){$('heading').textContent=s;$('detail').replaceChildren();if(!$('drawer').open)$('drawer').showModal();$('drawer').scrollTop=0;return $('detail')}
-function logged(on){$('login').hidden=on;$('panel').hidden=!on;if(!on)$('drawer').close()}
+function logged(on){$('login').hidden=on;$('panel').hidden=!on;if(!on){$('drawer').close();window.clearOrderDesk?.()}}
 async function api(path,body,extra={}){
  const r=await fetch('/manage/'+path,body?{method:'POST',headers:{'X-Inbox':'1','Content-Type':'application/json',...extra},body:JSON.stringify(body)}:{});
  const data=await r.json();
@@ -46,10 +46,12 @@ function showShop(s){
 async function load(){
  dashboard=await api('dashboard');logged(true);$('centers').hidden=!dashboard.delivery&&!dashboard.support;$('deliveryTab').hidden=!dashboard.delivery;$('supportTab').hidden=!dashboard.support;const stats=$('stats');stats.replaceChildren();
  $('events').hidden=$('inboxTab').hidden=!!dashboard.staff_only;
+ $('orderDeskTab').hidden=!dashboard.order_desk?.length;
  if(dashboard.staff_only){
   $('inboxPanel').hidden=true;
-  if(document.readyState==='complete')$('supportTab').click();
-  else window.addEventListener('load',()=>$('supportTab').click(),{once:true});
+  const start=()=>($('orderDeskTab').hidden?$('supportTab'):$('orderDeskTab')).click();
+  if(document.readyState==='complete')start();
+  else window.addEventListener('load',start,{once:true});
   return
  }
  for(const s of dashboard.shops){

@@ -56,11 +56,11 @@ const Chat=(()=>{
  const fmt=t=>t?t.slice(0,19).replace('T',' '):'待核';
  const shop=s=>s==='main'?'主店':'分店02';
  function bubble(m,staff,base,read,quote,all){
-  const own=(m.sender==='merchant')===staff,box=node('section','',own?'bubble mine':'bubble');
+  const own=staff?['merchant','assistant'].includes(m.sender):m.sender==='customer',box=node('section','',own?'bubble mine':'bubble');
   box.dataset.seq=m.seq;
-  const by=m.sender==='customer'?'客户':'人工客服';
+  const by=({customer:'客户',merchant:'人工客服',assistant:'AI 客服',system:'系统'})[m.sender]||'系统';
   const meta=node('div','','bubbleMeta');
-  meta.append(node('strong',own?'我':by),node('small',fmt(m.received_at)),node('small','#'+m.seq));box.append(meta);
+  meta.append(node('strong',own&&!staff?'我':by),node('small',fmt(m.received_at)),node('small','#'+m.seq));box.append(meta);
   if(m.reply_to){const ref=all.find(x=>x.message_id===m.reply_to);box.append(node('blockquote',ref?'#'+ref.seq+' '+ref.text.slice(0,80):'引用历史消息'))}
   if(m.text)box.append(node('p',m.text));
   for(const f of m.files){

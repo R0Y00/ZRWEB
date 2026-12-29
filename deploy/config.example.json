@@ -1,4 +1,8 @@
 {
+  "OrderDesk": {
+    "main": {"Visible": false, "Read": false, "Write": false, "Orders": []},
+    "branch02": {"Visible": false, "Read": false, "Write": false, "Orders": []}
+  },
   "Support": {
     "Mode": "live",
     "QuotaMiB": 1024,

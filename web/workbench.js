@@ -24,13 +24,17 @@
  root.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane(b.dataset.pane);mark()});
  const mark=displayed(feed,async seq=>{
   const t=current;
-  if(t?.data&&t.data.chat.binding!=='frozen'&&BigInt(seq)>BigInt(t.data.merchant_read_seq))await send(t.url+'read',{through_seq:seq})
+  if(!dashboard.order_desk?.length&&t?.data&&t.data.chat.binding!=='frozen'&&BigInt(seq)>BigInt(t.data.merchant_read_seq))await send(t.url+'read',{through_seq:seq})
  });
  function hide(){
   root.hidden=true;watcher?.abort();current?.abort.abort();current=null;
   document.querySelector('.desk').classList.remove('wide');$('supportTab').classList.remove('light')
  }
- for(const id of ['inboxTab','deliveryTab'])$(id).addEventListener('click',hide);
+ for(const id of ['inboxTab','deliveryTab','orderDeskTab'])$(id).addEventListener('click',hide);
+ window.openSupportChat=async(id,binding)=>{
+  filter.reset();filter.elements.q.value=id;
+  $('supportTab').click();await open(id,binding)
+ };
  $('supportTab').onclick=()=>{
   if(!root.hidden)return;
   $('inboxPanel').hidden=$('outbox').hidden=true;root.hidden=false;
@@ -72,10 +76,10 @@
  function refresh(){serial++;deskStamp='';return desk()}
  filter.onsubmit=e=>{e.preventDefault();refresh()};filter.onchange=refresh;$('deskRefresh').onclick=refresh;
  const store=t=>'zr-reply-'+t.id;
- async function open(id){
+ async function open(id,binding){
   current?.abort.abort();
   feed.dataset.chat=id;
-  const t=current={id,url:base+'conversations/'+id+'/',msgs:[],abort:new AbortController(),selected:new Set(),pending:JSON.parse(sessionStorage.getItem(store({id}))||'null')};
+  const t=current={id,binding,url:base+'conversations/'+id+'/',msgs:[],abort:new AbortController(),selected:new Set(),pending:JSON.parse(sessionStorage.getItem(store({id}))||'null')};
   for(const el of root.querySelectorAll('.contact'))el.classList.toggle('light',el.dataset.id===id);
   $('publicReply').value=t.pending?.text||'';$('replyRef').replaceChildren();feed.replaceChildren();$('answer').hidden=true;$('facts').replaceChildren();$('target').textContent='正在核对发送对象…';pane('talk');
   await sync(t)
@@ -91,6 +95,8 @@
   t.loading=true;
   try{
    const data=await pull(t.url,t.msgs,t.abort.signal);if(t!==current)return;
+   if(t.binding!==undefined&&data.chat.binding_revision!==t.binding){current=null;t.abort.abort();feed.replaceChildren();$('answer').hidden=true;$('facts').replaceChildren();$('target').textContent='归属已变化，请重新选择会话';return}
+   if(dashboard.order_desk?.length)t.binding=data.chat.binding_revision;
    const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<90;
    t.data=data;const v=data.chat;
    $('target').textContent=title(t);$('answer').hidden=v.binding==='frozen';
@@ -121,6 +127,15 @@
  };
  function assign(t){
   const d=t.data,box=$('assign');box.replaceChildren();
+  if(dashboard.order_desk?.length&&BigInt(d.chat.last_inbound_seq)>BigInt(d.merchant_read_seq)){
+   box.append(button('确认已读',async()=>{
+    const rect=feed.getBoundingClientRect();
+    const shown=[...feed.querySelectorAll('[data-seq]')].filter(e=>{const b=e.getBoundingClientRect();return b.top<rect.bottom&&b.bottom>rect.top});
+    const through=t.msgs.filter(m=>m.sender==='customer'&&shown.some(e=>e.dataset.seq===m.seq)).at(-1)?.seq;
+    if(!through||t!==current)return Panels.notice('请先滚动到要确认的客户留言。');
+    await send(t.url+'read',{through_seq:through});await sync(t)
+   },'light'))
+  }
   $('replySend').disabled=!d.lease||!!t.busy;$('replySend').textContent=t.pending?'重试原回复':'发送给客户';
   $('publicReply').disabled=!!t.pending;
   if(d.lease)box.append(node('small','你已认领 · 到 '+d.expires.slice(11,19)),button('释放',()=>action(t,'claim',{action:'release',operator_ref:'web_staff',lease_id:d.lease})));

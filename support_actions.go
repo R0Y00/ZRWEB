@@ -259,6 +259,11 @@ func (h *helpRequest) project() M {
 			key = "legacy:" + str(v, "legacy_ref")
 		}
 		check(in["last_handover_at"] != nil && num(in, "recorded_count") > 0, 422, "缺少已交还记录")
+		if h.deskReady {
+			var conflict bool
+			must(h.tx.QueryRow("SELECT EXISTS(SELECT 1 FROM od_events WHERE evidence=? AND evidence<>'' AND (shop<>? OR number<>?))", ref, h.Shop, strings.TrimPrefix(key, "分店02-")).Scan(&conflict))
+			check(!conflict, 409, "交还键已绑定其他订单")
+		}
 		execSQL(h.tx, "INSERT OR IGNORE INTO handovers VALUES(?,?,?)", ref, h.Shop, key)
 		check(string(one(h.tx, "SELECT okey FROM handovers WHERE ref=? AND shop=?", ref, h.Shop)) == key, 409, "交还键已绑定其他订单")
 	}

@@ -100,7 +100,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 	}
 	if strings.HasPrefix(c.Value, "staff_") && !(post && p == "logout") && !strings.HasPrefix(p, "support/") {
 		if p == "dashboard" && !post && a.help != nil {
-			ok(w, M{"support": true, "staff_only": true, "delivery": false})
+			ok(w, M{"support": true, "staff_only": true, "delivery": false, "order_desk": a.deskShops()})
 		} else {
 			fail(w, 403, "仅限客服工作台")
 		}
@@ -201,7 +201,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 			}
 			events = append(events, M{"time": t, "id": k, "action": s})
 		}
-		ok(w, M{"support": a.help != nil, "delivery": a.center != nil, "shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
+		ok(w, M{"support": a.help != nil, "delivery": a.center != nil, "order_desk": a.deskShops(), "shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
 	case "qr":
 		for _, s := range a.shops(origin) {
 			if s.ID == q.Get("shop") {

@@ -47,6 +47,7 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 func equal(x, y string) bool { return x != "" && subtle.ConstantTimeCompare([]byte(x), []byte(y)) == 1 }
 
 type Config struct {
+	OrderDesk                                      map[string]deskAccess
 	Support                                        supportConfig
 	Delivery                                       deliveryConfig
 	Listen                                         string
@@ -56,7 +57,7 @@ type Config struct {
 }
 
 func defaults() Config {
-	return Config{supportDefaults(), deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+	return Config{map[string]deskAccess{}, supportDefaults(), deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
 }
 func (c Config) valid() bool {
 	h, _, err := net.SplitHostPort(c.Listen)
@@ -399,6 +400,10 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	origin := requestOrigin(r)
 	if strings.HasPrefix(r.URL.Path, "/api/v1/support/") || strings.HasPrefix(r.URL.Path, "/help/") || r.URL.Path == "/help" {
 		if a.help == nil {
+			if strings.HasPrefix(r.URL.Path, "/api/v1/support/order-desk/") {
+				deskProblem(w, 404)
+				return
+			}
 			missing(w)
 			return
 		}
@@ -431,7 +436,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch p {
-	case "/support.js", "/support.css", "/workbench.js", "/support-client.js":
+	case "/support.js", "/support.css", "/workbench.js", "/support-client.js", "/order-desk.js", "/order-desk.css":
 		http.ServeFileFS(w, r, pages, "web"+p)
 		return
 	case "/style.css", "/form.js", "/admin.js", "/mark.svg", "/icons.svg", "/folio.svg", "/delivery.js", "/pickup.js", "/delivery.css":

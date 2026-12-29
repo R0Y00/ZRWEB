@@ -1,0 +1,112 @@
+/* Order workspace, scoped to the authenticated admin tab. */
+#orderDesk{
+ --accent:#087565;--pale:#e5f5f1;--border:#e0e7ee;--muted:#697e93;
+ display:grid;grid-template-columns:clamp(300px,27%,390px) minmax(0,1fr) clamp(262px,22%,320px);
+ height:calc(100dvh - 124px);min-height:560px;overflow:hidden;
+ background:white;border:1px solid var(--border);border-radius:18px;
+ box-shadow:0 8px 32px #10294508;color:#18324a;font-size:14px
+}
+#orderDesk>*,#orderDesk .od-heading,#orderDesk .od-body{min-width:0;min-height:0}
+#orderDesk h2{font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+#orderDesk small,#orderDesk #odHealth{font-size:12px;color:var(--muted);line-height:1.45}
+#orderDesk button{font-size:13px;padding:6px 10px;min-height:32px;line-height:1.45;border-radius:8px;color:var(--accent);font-weight:550}
+#orderDesk button:hover{background:#eef8f5}
+#orderDesk .od-primary{background:var(--accent);color:white;white-space:nowrap;padding:8px 14px}
+#orderDesk .od-primary:hover{background:#075f54}
+#orderDesk .od-primary:disabled{background:#7d9692}
+#orderDesk :is(input,textarea,select){background:#f3f6f8;border:1px solid transparent;border-radius:9px;font-size:13px;min-height:36px;margin:0;padding:7px 10px;min-width:0}
+#orderDesk :is(input,textarea,select):focus{background:white;border-color:var(--accent);box-shadow:0 0 0 3px #08756512}
+#orderDesk :focus-visible{outline-color:var(--accent)}
+#orderDesk .od-line{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#orderDesk .od-list,#orderDesk .od-talk{display:flex;flex-direction:column;overflow:hidden}
+.od-list{border-right:1px solid var(--border)}
+.od-tools{padding:18px 14px 8px;border-bottom:1px solid var(--border)}
+.od-tools>.od-line{margin-bottom:12px}
+#odSearch{flex:1}
+#orderDesk #odShop{width:auto;max-width:100px}
+.od-chips,.od-tags{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#orderDesk .od-chips button{padding:5px 7px;color:#53677d;font-weight:500}
+#orderDesk .od-chips button[aria-pressed=true],#orderDesk #odPending.od-current{background:var(--pale);color:#006553;font-weight:700}
+#orderDesk #odPending{width:100%;justify-content:flex-start;color:#99500d;margin-top:4px;font-size:12px}
+#odList,#odLog,.od-side{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c4d3dc transparent}
+#odList,#odLog{flex:1;min-height:0}
+#orderDesk .od-order{display:flex;align-items:flex-start;justify-content:flex-start;gap:13px;width:100%;text-align:left;padding:15px 14px;border:0;border-bottom:1px solid #eef2f5;border-radius:0;background:white;color:var(--ink)}
+#orderDesk .od-order:hover{background:#f5faf9}
+#orderDesk .od-order.od-selected{background:#e1f3ee;box-shadow:inset 3px 0 var(--accent)}
+.od-avatar{display:grid;place-items:center;position:relative;flex:0 0 42px;height:42px;margin-top:2px;background:#e4edfb;border-radius:15px;color:#305b93;font-weight:700;font-size:13px}
+.od-order[data-store=branch02] .od-avatar{background:#ceeae4;color:#06685c}
+.od-avatar b{position:absolute;top:-5px;right:-6px;min-width:19px;padding:1px 4px;border:2px solid white;border-radius:20px;background:#cf3643;color:white;font-size:10px;line-height:14px;text-align:center}
+.od-body{flex:1}
+.od-body strong{overflow-wrap:anywhere;font-size:14px}
+#orderDesk .od-body small{white-space:nowrap;font-weight:400;font-size:11px}
+.od-preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:#546b80;margin:4px 0 7px}
+.od-tags span{font-size:11px;border-radius:5px;color:#516781;padding:2px 5px;background:#eff3f8}
+.od-tags .od-stage{color:#245b97;background:#e9f1fe}
+.od-tags .od-red{color:#ab3139;background:#ffeaed}
+.od-tags .od-amber,#orderDesk .od-amber{color:#955413;background:#fff1db}
+.od-foot{border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:8px 2px 3px}
+#odHealth{text-align:center;padding-bottom:8px}
+#orderDesk .od-warn,#odStatus{color:#aa4c1a}
+.od-bar{padding:16px 19px 10px;border-bottom:1px solid var(--border)}
+#orderDesk #odChat{margin-top:10px;max-width:100%;width:100%}
+#odViews:not(:empty){margin-top:10px}
+#orderDesk #odViews button{font-size:14px;padding:6px 11px}
+#odLog{background:#f3f6f8;padding:12px clamp(15px,2vw,30px) 20px;overflow-anchor:none}
+.od-empty{text-align:center;margin:50px 18px;color:var(--muted);font-size:14px}
+#orderDesk .od-more{display:flex;margin:0 auto}
+.od-message,.od-event{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:15px 0 5px;overflow-wrap:anywhere}
+.od-out{align-items:flex-end}
+.od-bubble{max-width:min(84%,650px);background:white;border:1px solid #dee7ec;border-radius:4px 15px 15px;padding:11px 15px;box-shadow:0 2px 4px #18324a03}
+.od-bubble p,.od-bubble blockquote{white-space:pre-wrap;line-height:1.7}
+.od-bubble blockquote{border-left:3px solid #98b5b4;margin:0 0 6px;padding-left:10px;font-size:12px;color:#516878}
+.od-out .od-bubble{background:#d1f3e4;border-color:#bce9d7;border-radius:15px 4px 15px 15px}
+.od-system,.od-event{align-items:center;text-align:center;margin:16px auto}
+.od-event span,.od-system .od-bubble{background:#e6edf1;border-radius:10px;padding:6px 12px;font-size:13px;color:#445f72}
+.od-file{display:block;margin-top:5px;overflow-wrap:anywhere}
+#orderDesk .od-ref{min-height:22px;padding:1px 4px;font-size:12px;color:var(--muted)}
+#orderDesk #odNew{align-self:center;background:white;box-shadow:0 4px 20px #152e4114;margin:-46px 0 10px;z-index:1;border:1px solid var(--border);border-radius:20px}
+#odStatus:not(:empty){padding:6px 14px;font-size:13px}
+.od-compose{padding:10px 16px 14px;border-top:1px solid var(--border)}
+#orderDesk #odClaim{justify-content:flex-start;flex-wrap:wrap;gap:6px}
+#orderDesk #odText{display:block;margin:7px 0;width:100%;resize:vertical;background:white;padding:6px 4px;max-height:24vh;font-size:14px}
+.od-side{border-left:1px solid var(--border);padding:18px}
+#orderDesk .od-side h2{font-size:17px}
+#odFacts h3{font-size:14px;margin:17px 0 10px;padding-top:15px;border-top:1px solid var(--border)}
+#odFacts select,#odFacts button{width:100%;margin:5px 0}
+#odFacts .od-case{background:var(--pale);text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
+.od-pair{display:flex;justify-content:space-between;align-items:baseline;gap:9px;font-size:13px;margin-top:9px;overflow-wrap:anywhere}
+.od-pair span{color:#60768c;flex-shrink:0}
+.od-pair strong{font-weight:550;text-align:right}
+.od-note{background:#fff4e4;color:#925117;padding:10px 12px;border-radius:10px;font-size:13px;margin:10px 0}
+#orderDesk :is(.od-mobile,.od-sideToggle){display:none}
+#centers{overflow:auto}
+#centers button{white-space:nowrap}
+@media(max-width:1120px){
+ #orderDesk{grid-template-columns:minmax(285px,33%) minmax(0,1fr)}
+ #orderDesk .od-side,#orderDesk[data-pane=facts] .od-talk{display:none}
+ #orderDesk[data-pane=facts] .od-side{display:block;border:0}
+ #orderDesk .od-sideToggle{display:inline-flex}
+}
+@media(max-width:800px){
+ #orderDesk{height:calc(100dvh - 159px);min-height:440px;display:block;border-radius:13px}
+ #orderDesk .od-list,#orderDesk .od-talk,#orderDesk .od-side{height:100%;border:0}
+ #orderDesk:not([data-pane=list]) .od-list,#orderDesk:not([data-pane=talk]) .od-talk{display:none}
+ #orderDesk .od-mobile{display:inline-flex}
+ .od-bar,.od-tools{padding:12px 10px 8px}
+ #orderDesk h2{font-size:16px}
+ #orderDesk .od-heading{flex:1}
+ #orderDesk .od-bar .od-line button{padding:5px;white-space:nowrap}
+ #orderDesk #odViews button{font-size:13px;padding:5px 7px}
+ #odLog{padding:6px 12px 16px}
+ .od-compose{padding:7px 10px 10px}
+ .od-bubble{max-width:92%}
+ #orderDesk #odText{font-size:16px;min-height:44px}
+ #orderDesk .od-line{gap:5px}
+ #orderDesk #odTarget{overflow-wrap:anywhere}
+}
+@media(max-width:420px){
+ .manage:has(#orderDesk:not([hidden])){padding-inline:5px}
+ #centers button{font-size:12px;padding-inline:3px}
+ #centers .icon{display:none}
+ #orderDesk .od-chips{gap:0}
+}

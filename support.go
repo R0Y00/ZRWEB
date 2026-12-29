@@ -35,17 +35,19 @@ func supportDefaults() supportConfig {
 }
 
 type support struct {
-	app       *app
-	db        *sql.DB
-	dir       string
-	test      bool
-	cfg       supportConfig
-	keys      map[string]principal
-	staffPass string
-	schemas   M
-	mu        sync.Mutex
-	signal    chan struct{}
-	transfer  chan struct{}
+	deskReady  bool
+	deskSchema M
+	app        *app
+	db         *sql.DB
+	dir        string
+	test       bool
+	cfg        supportConfig
+	keys       map[string]principal
+	staffPass  string
+	schemas    M
+	mu         sync.Mutex
+	signal     chan struct{}
+	transfer   chan struct{}
 }
 type principal struct{ Shop, Role, ID string }
 type helpRequest struct {
@@ -183,6 +185,10 @@ func openSupport(a *app) (*support, error) {
 	if _, err = s.db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;" + supportSQL); err != nil {
 		s.db.Close()
 		return nil, err
+	}
+	if err := s.initOrderDesk(); err != nil {
+		s.deskReady = false
+		log.Print("订单会话已停用，请检查 OrderDesk 配置和数据目录")
 	}
 	if !s.test {
 		if err := s.writePartnerConfig(); err != nil {
@@ -322,6 +328,10 @@ func (s *support) notify() {
 	s.signal = make(chan struct{})
 }
 func (h *helpRequest) deny(n int, msg string) {
+	if strings.HasPrefix(h.r.URL.Path, "/api/v1/support/order-desk/") {
+		deskProblem(h.w, n)
+		return
+	}
 	code := map[int]string{400: "invalid_input", 401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict", 410: "expired", 413: "size_limit", 415: "unsupported_type", 416: "range_invalid", 422: "invalid_reference", 429: "rate_limited", 500: "unavailable", 507: "storage_full"}[n]
 	if n == 429 {
 		h.w.Header().Set("Retry-After", "10")
@@ -366,6 +376,10 @@ func (s *support) handle(w http.ResponseWriter, r *http.Request, session string)
 		path = strings.TrimPrefix(path, "/api/v1/support/")
 	}
 	h.path = strings.Split(path, "/")
+	if !h.admin && !h.visitor && h.path[0] == "order-desk" {
+		check(len(r.Header.Values("Authorization")) == 1, 401, "身份无效")
+		check(s.deskReady, 404, "未开启")
+	}
 	if r.Method != "GET" {
 		if h.admin || h.visitor {
 			check(r.Header.Get("Origin") == requestOrigin(r) && r.Header.Get("X-Inbox") == "1", 403, "来源无效")
@@ -427,6 +441,11 @@ func (h *helpRequest) run() M {
 	p := h.path
 	get := h.r.Method == "GET"
 	q := h.r.URL.Query()
+	if !h.visitor && p[0] == "order-desk" {
+		out := h.orderDesk()
+		must(tx.Commit())
+		return out
+	}
 	if h.visitor && len(p) == 1 && !get && h.r.Method == "POST" && (p[0] == "start" || p[0] == "redeem") {
 		out := h.enter(p[0])
 		must(tx.Commit())
@@ -484,6 +503,10 @@ func (h *helpRequest) run() M {
 	h.load(cid)
 	d := h.chat
 	v := d.Public
+	if h.admin && q.Get("desk") == "1" {
+		check(h.deskAllowed(h.Shop) && q.Get("shop") == h.Shop && v["binding"] == "verified" && q.Get("binding") == fmt.Sprint(v["binding_revision"]), 409, "订单归属已变化")
+		check(h.linkNumber(v) == q.Get("number") && q.Get("number") != "", 409, "订单归属已变化")
+	}
 	if h.visitor {
 		c, e := h.r.Cookie("zr_chat")
 		check(e == nil && equal(d.Device, digest([]byte(c.Value))) && d.Until > now() && v["binding"] != "frozen", 410, "访问已失效，请联系商家重新核实")
