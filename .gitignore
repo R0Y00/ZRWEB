@@ -8,6 +8,8 @@
 *.pyc
 __pycache__/
 *.secret
+客服配置*.json
+.support-config-*
 .env
 /archives/
 **/support-test/

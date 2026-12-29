@@ -184,8 +184,47 @@ func openSupport(a *app) (*support, error) {
 		s.db.Close()
 		return nil, err
 	}
+	if !s.test {
+		if err := s.writePartnerConfig(); err != nil {
+			log.Printf("客服配置.json 更新失败，请勿使用旧副本，请检查数据目录权限和可用空间：%v", err)
+		}
+	}
 	return s, nil
 }
+
+// Keep the existing per-role files authoritative. Only copy validated support
+// credentials and replace the private file atomically after a complete write.
+func (s *support) writePartnerConfig() error {
+	shops := map[string]map[string]string{"main": {}, "branch02": {}}
+	for token, p := range s.keys {
+		shops[p.Shop][p.Role] = token
+	}
+	data, err := json.MarshalIndent(M{
+		"mode": s.cfg.Mode, "api_path": "/api/v1/support", "login_path": "/admin",
+		"shops": shops, "staff_password": s.staffPass,
+	}, "", "  ")
+	if err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(s.app.dir, ".support-config-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(append(data, '\n'))
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), filepath.Join(s.app.dir, "客服配置.json"))
+}
+
 func str(m M, k string) string { v, _ := m[k].(string); return v }
 func obj(m M, k string) M      { v, _ := m[k].(M); return v }
 func arr(m M, k string) []any  { v, _ := m[k].([]any); return v }

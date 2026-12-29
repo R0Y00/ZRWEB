@@ -4,6 +4,8 @@
 
 两店人工客服默认开启。新安装或原配置没有 `Support` 的站点，在现有仓库的 `main` 分支执行 `git pull --ff-only` 后重启宝塔 Go 项目，即可用原管理员密码登录 `/admin`，进入「客服 / 售后」。若已明确配置 `Support.Mode` 为 `off`，需改为 `live` 后重启。交付中心开关保持独立。
 
+**把两店客服配置交给伙伴**时，在宝塔「文件」中下载 `/www/wwwroot/ZRWEB/data/客服配置.json`。使用旧数据目录的站点在 `/www/zrweb-data/客服配置.json`。正式客服每次启动都会汇总两店 8 个接口密钥和 1 个客服网页登录密码。文件含明文凭据，请私下传给有两店完整客服权限的伙伴。
+
 - [宝塔隔离部署、密码位置、使用方法和回退](docs/SUPPORT.md)
 - [Windows OpenAPI](docs/support.openapi.json) · [两店虚构客户端](client/support_demo.py) · [验收状态](docs/SUPPORT_ACCEPTANCE.md)
 
