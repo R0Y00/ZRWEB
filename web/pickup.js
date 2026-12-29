@@ -2,15 +2,14 @@
 const $=id=>document.getElementById(id);
 let seen='';
 if(document.body.hasAttribute('data-support')){
- const b=document.createElement('button');b.className='light';b.textContent='咨询店铺 / 申请售后';
+ const b=$('ask');b.hidden=false;
  b.onclick=()=>{sessionStorage.setItem('zr-entry',JSON.stringify({pickup:location.pathname.split('/')[2],file:seen}));location.assign('/help#new')};
- $('message').after(b)
 }
 $('unlock').onsubmit=async e=>{
  e.preventDefault();
  const form=e.target, button=form.querySelector('button');
  if(button.disabled)return;
- button.disabled=true;$('message').textContent='';
+ button.disabled=true;button.setAttribute('aria-busy','true');$('message').textContent='';
  try{
  const r=await fetch(location.pathname+'/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:form.elements.code.value})});
  const d=await r.json();if(!r.ok)throw Error(d.error.message);
@@ -21,5 +20,5 @@ $('unlock').onsubmit=async e=>{
  const row=document.createElement('div'),label=document.createElement('span'),b=document.createElement('strong');label.textContent=name;b.textContent=value;row.append(label,b);$('ticket').append(row)
  }
  $('download').href=location.pathname+'/'+d.file;$('download').download=d.filename
- }catch(ex){$('message').textContent=ex.message||'无法连接，请重试'}finally{button.disabled=false}
+ }catch(ex){$('message').textContent=ex.message||'无法连接，请重试'}finally{button.disabled=false;button.removeAttribute('aria-busy')}
 };

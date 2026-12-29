@@ -1,26 +1,56 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>收件管理</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/admin.js"></script></head>
-<body><link rel="stylesheet" href="/delivery.css"><script defer src="/delivery.js"></script><main class="desk">
-<form class="paper login" id="login" hidden><header class="brand"><img src="/mark.svg" alt="">收件管理</header>
-<label>管理密码<input type="password" id="pass" autocomplete="current-password" required></label>
-<p class="error" id="err"></p><button class="primary">登录</button></form>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fc">
+<title>商家工作台 · ZRWEB</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/delivery.css">
+<link rel="stylesheet" href="/support.css">
+<script defer src="/support-client.js"></script>
+<script defer src="/admin.js"></script>
+<script defer src="/delivery.js"></script>
+<script defer src="/workbench.js"></script>
+</head>
+<body class="manage"><main class="desk">
+<form class="paper login" id="login" hidden>
+ <div class="hero">
+  <img src="/folio.svg" class="art" alt="">
+  <div class="wordmark">ZRWEB</div>
+  <h1>商家工作台</h1>
+ </div>
+ <div class="sheet">
+  <label>登录密码<input type="password" id="pass" autocomplete="current-password" required placeholder="输入管理或客服密码"></label>
+  <p class="error" role="alert" id="err"></p><button class="primary">登录<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#arrow"/></svg></button>
+ </div>
+</form>
 <div id="panel" hidden>
-<header class="brand"><img src="/mark.svg" alt="">收件管理<button class="push" id="events">操作记录</button><button id="logout">退出</button></header>
-<link rel="stylesheet" href="/support.css"><script defer src="/support-client.js"></script><script defer src="/workbench.js"></script>
-<nav id="centers" hidden><button class="light" id="inboxTab">收件箱</button><button id="deliveryTab">交付中心</button><button id="supportTab" hidden>客服 / 售后</button></nav>
-<section id="workbench" hidden></section>
-<div id="inboxPanel"><div class="stats" id="stats"></div>
-<section class="paper inbox"><div class="top"><h2>全部订单</h2><button id="refresh">刷新</button></div>
+ <header class="appbar">
+  <div class="brand"><img src="/mark.svg" alt="" width="34" height="34"><b class="wordmark">ZRWEB</b><span class="subtitle">工作台</span></div>
+  <nav id="centers" aria-label="业务模块" hidden>
+   <button class="light" id="inboxTab"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#inbox"/></svg>收件箱</button>
+   <button id="deliveryTab"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#box"/></svg>交付中心</button>
+   <button id="supportTab" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#support"/></svg>客服 / 售后</button>
+  </nav>
+  <div class="account"><button id="events"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#history"/></svg>操作记录</button><button id="logout"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#exit"/></svg>退出</button></div>
+ </header>
+ <section id="workbench" hidden></section>
+ <div id="inboxPanel"><div class="stats" id="stats"></div>
+ <section class="paper inbox">
+ <div class="top"><h2>全部订单</h2><button id="refresh" class="outline"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#refresh"/></svg>刷新</button></div>
 <form id="filters">
 <select name="shop" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
-<input type="search" name="q" placeholder="完整编号或尾号">
+<input type="search" name="q" aria-label="订单编号" placeholder="完整编号或尾号">
 <input type="date" name="date" aria-label="提交日期">
 <select name="state" aria-label="状态"><option value="">全部状态</option><option value="received">已收到</option><option value="downloading">下载中</option><option value="verified">已校验</option><option value="review">待核对</option><option value="failed">下载失败</option><option value="cleaned">附件已清理</option></select>
-<button class="light">筛选</button><button type="reset">重置</button></form>
-<div id="orders"></div><div id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section>
+<button class="filterAction"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#search"/></svg>筛选</button><button type="reset">重置</button></form>
+<div class="columns" aria-hidden="true"><span>店铺 / 订单编号</span><span>提交时间 / 批次</span><span>附件</span><span>处理状态</span></div>
+<div id="orders" aria-live="polite"></div><div id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section>
 </div>
 <section id="outbox" class="paper inbox" hidden>
-<div class="top"><h2>交付中心</h2><button id="refreshDelivery">刷新</button></div>
+<div class="top"><h2>交付中心</h2><button id="refreshDelivery" class="outline"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#refresh"/></svg>刷新</button></div>
 <p id="summary"></p><details><summary>容量与历史文件</summary><div id="storage"></div></details>
 <form id="deliveryFilters">
 <select name="shop_id" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
@@ -28,7 +58,8 @@
 <select name="state" aria-label="链接状态"><option value="">全部状态</option><option value="draft">未发布</option><option value="active">有效</option><option value="expired">已过期</option><option value="revoked">已撤销</option></select>
 <select name="downloaded" aria-label="下载请求"><option value="">全部下载情况</option><option value="true">有下载请求</option><option value="false">未请求</option></select>
 <select name="test" aria-label="订单类型"><option value="">全部类型</option><option value="false">正式单</option><option value="true">测试单</option></select>
-<button class="light">筛选</button></form>
-<div id="deliveries"></div></section></div>
-<dialog id="drawer"><div class="top"><h2 id="heading"></h2><button id="close">关闭</button></div><div id="detail"></div></dialog>
+<button class="filterAction"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#search"/></svg>筛选</button></form>
+<div class="columns" aria-hidden="true"><span>交付资料</span><span>有效期</span><span>状态</span><span>下载情况</span></div>
+<div id="deliveries" aria-live="polite"></div></section></div>
+<dialog id="drawer" aria-labelledby="heading"><div class="top"><h2 id="heading"></h2><button id="close" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#close"/></svg></button></div><div id="detail"></div></dialog>
 </main></body></html>

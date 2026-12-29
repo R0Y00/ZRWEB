@@ -1,10 +1,33 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>资料取件</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/delivery.css"><script defer src="/pickup.js"></script></head>
-<body><main class="wrap">
-<header class="brand"><img src="/mark.svg" alt="">资料取件</header>
-<article class="paper"><div class="hero"><h1 id="title">领取你的资料</h1><p id="desc">输入商家发来的提取码即可下载。</p></div>
-<div class="pick">
-<form id="unlock"><label>提取码<input type="text" name="code" required maxlength="16" autocomplete="off" spellcheck="false" placeholder="8 位提取码，不区分大小写"></label><button class="primary">查看资料</button></form>
-<section id="package" hidden><div id="ticket"></div><a id="download" class="primary">下载文件</a>
-<p class="muted">微信中无法保存文件时，请点右上角「…」，选择在浏览器打开，再输入提取码。更新或授权过期后请重新取件。</p></section>
-<p role="alert" class="error" id="message"></p></div></article></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fc">
+<title>资料取件 · ZRWEB</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/delivery.css">
+<script defer src="/pickup.js"></script>
+</head>
+<body><main class="wrap portal pickup">
+<header class="brand"><img src="/mark.svg" alt="" width="34" height="34"><b class="wordmark">ZRWEB</b><span class="subtitle">资料取件</span></header>
+<article class="paper">
+<div class="hero">
+ <img src="/folio.svg" class="art" alt="">
+ <div class="kicker"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#box"/></svg>文件交付</div>
+ <h1 id="title">领取你的资料</h1><p id="desc">请输入商家发来的 8 位提取码。</p>
+</div>
+<div class="sheet pick">
+ <form id="unlock">
+  <label>提取码<span class="counter">不区分大小写</span>
+  <input type="text" name="code" required maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入提取码"></label>
+  <button class="primary" type="submit"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#key"/></svg>查看资料</button>
+ </form>
+ <section id="package" hidden><div id="ticket"></div><a id="download" class="primary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#download"/></svg>下载文件</a>
+ <p class="muted">微信中无法保存文件时，请点右上角「…」，选择在浏览器打开，再输入提取码。更新或授权过期后请重新取件。</p></section>
+ <p role="alert" class="error" id="message"></p>
+ <button type="button" id="ask" class="outline" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#support"/></svg>咨询店铺 / 申请售后</button>
+</div></article>
+<footer><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#shield"/></svg>请妥善保管取件链接和提取码。</footer>
+</main></body></html>

@@ -4,6 +4,14 @@ const names={received:'已收到',verified:'电脑已校验',failed:'下载失�
 const fmt=t=>t.slice(0,19).replace('T',' '),size=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 let page=0, dashboard;
 function el(tag,text='',cls=''){const x=document.createElement(tag);x.textContent=text;x.className=cls;return x}
+function icon(name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 24 24');svg.classList.add('icon');
+ use.setAttribute('href','/icons.svg#'+name);svg.append(use);return svg
+}
+function metric(label,value){
+ const group=el('div','','metric');group.append(el('small',label),el('b',String(value)));return group
+}
 function link(text,url,download){const a=el('a',text);a.href=url;if(download)a.download=download;return a}
 function btn(text,fn){const b=el('button',text);b.onclick=fn;return b}
 function modal(s){$('heading').textContent=s;$('detail').replaceChildren();if(!$('drawer').open)$('drawer').showModal();$('drawer').scrollTop=0;return $('detail')}
@@ -14,7 +22,7 @@ async function api(path,body,extra={}){
  if(r.status===401)logged(false);
  if(!r.ok)throw Error(data.error.message);return data
 }
-window.onunhandledrejection=e=>{if(!$('login').hidden)$('err').textContent=e.reason.message==='请登录'?'':e.reason.message;else alert(e.reason.message)};
+window.onunhandledrejection=e=>{if(!$('login').hidden)$('err').textContent=e.reason.message==='请登录'?'':e.reason.message;else Panels.notice(e.reason.message)};
 $('login').onsubmit=async e=>{e.preventDefault();await api('login',{password:$('pass').value});$('pass').value='';await load()};
 $('logout').onclick=async()=>{await api('logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith('zr-reply-'))sessionStorage.removeItem(k);location.reload()};
 $('close').onclick=()=>$('drawer').close();
@@ -25,13 +33,14 @@ $('events').onclick=()=>{
 };
 function showShop(s){
  const box=modal(s.name+'收件入口');
- const img=el('img','','qr');img.src='/manage/qr?shop='+s.id;
+ const img=el('img','','qr');img.src='/manage/qr?shop='+s.id;img.alt=s.name+'收件二维码';
  const url=link(s.url,s.url);url.target='_blank';url.rel='noreferrer';
  const controls=el('div','','controls');
- controls.append(link('下载二维码',img.src,s.id+'.png'),btn('复制链接',async()=>{await navigator.clipboard.writeText(s.url);alert('链接已复制')}));
+ const copy=btn('复制链接',async()=>{await navigator.clipboard.writeText(s.url);copy.textContent='已复制链接'});
+ controls.append(link('下载二维码',img.src,s.id+'.png'),copy);
  box.append(img,url,controls,el('hr'));
  for(const op of [s.active?'pause':'enable','rotate'])box.append(btn(names[op],async()=>{
- if(confirm(names[op]+'？'+(op==='rotate'?'旧链接和二维码将永久失效。':''))){await api('action',{id:s.id,action:op});await load();showShop(dashboard.shops.find(x=>x.id===s.id))}
+ if(await Panels.confirm(s.name+' · '+names[op]+(op==='rotate'?'\n旧链接和二维码将永久失效。':''),names[op],op!=='enable')){await api('action',{id:s.id,action:op});await load();showShop(dashboard.shops.find(x=>x.id===s.id))}
  }))
 }
 async function load(){
@@ -45,10 +54,18 @@ async function load(){
  }
  for(const s of dashboard.shops){
  const card=el('div','','paper stat'),top=el('div','','top');
- top.append(el('strong',s.name+(s.active?'':' · 已暂停')),btn('链接与二维码',()=>showShop(s)));
- card.append(top,el('p','今日新增 '+s.orders+' 单　提交 '+s.today+' 次'));stats.append(card)
+ const label=el('strong',s.name),entry=btn('收件入口',()=>showShop(s)),numbers=el('div','','metrics');
+ label.prepend(icon('store'));entry.prepend(icon('qr'));entry.setAttribute('aria-label',s.name+'链接与二维码');
+ if(!s.active)label.append(el('span','已暂停','tag review'));
+ top.append(label,entry);
+ numbers.append(metric('今日新增订单',s.orders),metric('今日提交次数',s.today));
+ card.append(top,numbers);stats.append(card)
  }
- const disk=el('div','','paper stat');disk.append(el('strong',dashboard.warning?'存储预警':'收件容量',dashboard.warning?'error':''),el('p',size(dashboard.used)+' / '+size(dashboard.quota)+'　磁盘剩余 '+size(dashboard.free)));stats.append(disk);
+ const disk=el('div','','paper stat capacity'+(dashboard.warning?' alert':'')),top=el('div','','top'),label=el('strong',dashboard.warning?'存储预警':'收件容量');
+ const usage=el('p'),bar=el('progress');bar.max=dashboard.quota;bar.value=dashboard.used;bar.setAttribute('aria-label','收件空间占用');
+ label.prepend(icon('disk'));top.append(label,el('small','已用 '+Math.round(100*dashboard.used/dashboard.quota)+'%'));
+ usage.append(el('b',size(dashboard.used)),' / '+size(dashboard.quota));
+ disk.append(top,usage,bar,el('small','磁盘剩余 '+size(dashboard.free)));stats.append(disk);
  await orders()
 }
 async function orders(){
@@ -59,7 +76,7 @@ async function orders(){
  const b=btn('',()=>details(d.key));b.className='order';
  const title=el('div');title.append(el('small',names[d.shop]),el('strong',d.key));
  const time=el('div');time.append(el('small',fmt(d.stamp)),el('span','第 '+d.batch+' 批 · 共 '+d.count+' 次'));
- const state=el('div');for(const s of d.states)state.append(el('span',names[s],'tag '+s));if(d.review)state.append(el('span','待核对','tag review'));
+ const state=el('div');for(const s of new Set([...d.states,...(d.review?['review']:[])]))state.append(el('span',names[s],'tag '+s));
  b.append(title,time,el('span',d.files+' 件 · '+size(d.size)),state);box.append(b)
  }
  $('page').textContent=page+1;$('prev').disabled=!page;$('next').disabled=!result.has_more
@@ -77,7 +94,7 @@ async function details(key){
  }
  const controls=el('div','','controls');
  for(const action of [d.review?'resolve':'review','retry'])controls.append(btn(action==='review'?'标为待核对':names[action],async()=>{
- if(action==='retry'&&!confirm('重新加入电脑待同步队列？'))return;
+ if(action==='retry'&&!await Panels.confirm('重新加入电脑待同步队列？','重新同步'))return;
  await api('action',{action,id:d.submission_id});await load();await details(key)
  }));
  part.append(controls);box.append(part)

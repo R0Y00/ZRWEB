@@ -27,14 +27,15 @@ function node(tag,text){const e=document.createElement(tag);e.textContent=text;r
 function refresh(){
  $('counts').textContent=files.length?files.length+' 个 · '+size(files.reduce((n,it)=>n+it.f.size,0)):'';
  $('send').disabled=busy;
- $('send').textContent=busy?'正在提交…':pending?'重新获取回执':'提交资料';
+ $('submitLabel').textContent=busy?'正在提交…':pending?'重新获取回执':'提交资料';
+ $('send').setAttribute('aria-busy',String(busy));
  for(const e of form.querySelectorAll('input,textarea,#list button'))e.disabled=busy||!!pending;
  $('drop').classList.toggle('disabled',busy||!!pending)
 }
 function render(it){
  const row=node('div','');row.className='item';it.row=row;
  const text=node('div',''),name=node('strong',it.f.name),state=node('small','等待上传'),bar=node('progress','');
- text.append(name,state,bar);bar.max=it.f.size;bar.value=0;
+ text.append(name,state,bar);bar.max=it.f.size;bar.value=0;bar.setAttribute('aria-label',it.f.name+' 上传进度');
  it.progress=(n,msg)=>{bar.value=n;state.textContent=size(it.f.size)+' · '+(msg||'上传中 '+Math.min(99,Math.floor(100*n/it.f.size))+'%')};
  const retry=node('button','重试'),remove=node('button','移除');retry.hidden=true;retry.type=remove.type='button';
  retry.onclick=()=>{error();start(it)};it.retry=retry;
@@ -46,7 +47,7 @@ function render(it){
 }
 let queue=Promise.resolve();
 function start(it){
- it.retry.hidden=true;it.done=false;it.row.classList.remove('bad');it.progress(0,'等待上传');
+ it.retry.hidden=true;it.done=false;it.row.classList.remove('bad','complete');it.progress(0,'等待上传');
  queue=queue.then(async()=>{
  if(it.removed)return;
  try{
@@ -56,7 +57,7 @@ function start(it){
  const begin=offset;
  ({offset,complete}=await call('chunk?id='+it.id+'&offset='+begin,it.f.slice(begin,begin+cfg.chunk),it,n=>it.progress(begin+n)))
  }
- it.done=complete;it.progress(offset,'上传完成')
+ it.done=complete;it.progress(offset,'上传完成');it.row.classList.toggle('complete',complete)
  }catch(e){
  if(it.removed)return;
  if(e.status===410)it.id=null;
@@ -74,7 +75,10 @@ function add(group){
  refresh()
 }
 $('pick').onchange=e=>{add(e.target.files);e.target.value=''};
-$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
+const dropArea=$('drop');
+dropArea.ondragover=e=>{e.preventDefault();if(!busy&&!pending)dropArea.classList.add('dragging')};
+dropArea.ondragleave=()=>dropArea.classList.remove('dragging');
+dropArea.ondrop=e=>{e.preventDefault();dropArea.classList.remove('dragging');add(e.dataTransfer.files)};
 fields.requirements.oninput=()=>{$('counter').textContent=fields.requirements.value.length+' / 10000'};
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return;
@@ -86,7 +90,7 @@ form.onsubmit=async e=>{
  if(files.some(f=>!f.done))return error('有附件尚未上传成功，请重试或移除后再提交。');
  pending=pending||{nonce,order_no:fields.order_no.value,batch:fields.batch.value,requirements:fields.requirements.value,files:files.map(x=>x.id)};
  const d=await call('submit',pending);
- form.hidden=true;$('receipt').hidden=false;$('title').textContent='已收到';$('guide').textContent='本次资料已完整保存。';
+ form.hidden=true;$('receipt').hidden=false;$('stage').textContent='提交成功';$('title').textContent='资料已收到';$('guide').textContent='本次资料已完整保存。';
  const ticket=$('ticket');ticket.replaceChildren();
  for(const [k,v] of [['订单编号',d.order_no],['提交批次',d.batch],['北京时间',d.submitted_at.slice(0,19).replace('T',' ')],['附件数量',d.file_count+' 个'],['回执号',d.submission_id]]){
  const line=node('div','');line.append(node('span',k),node('strong',v));ticket.append(line)
@@ -98,7 +102,7 @@ form.onsubmit=async e=>{
  }
  $('more').onclick=()=>{
  $('ask').onclick=()=>consult({});pending=null;nonce=token();files=[];$('list').replaceChildren();fields.batch.value=String(+d.batch+1).padStart(2,'0');
- fields.requirements.value='';fields.requirements.oninput();form.hidden=false;$('receipt').hidden=true;$('title').textContent='补充订单资料';$('guide').textContent='只需说明本次新增或修改的内容。';refresh()
+ fields.requirements.value='';fields.requirements.oninput();form.hidden=false;$('receipt').hidden=true;$('stage').textContent='资料收件';$('title').textContent='补充订单资料';$('guide').textContent='只需说明本次新增或修改的内容。';refresh();window.scrollTo(0,0)
  };
  window.scrollTo(0,0)
  }catch(err){

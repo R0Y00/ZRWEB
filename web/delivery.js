@@ -35,7 +35,7 @@
   const controls=el('div','','controls'),info=el('div');
   box.append(controls,info);
   async function act(op,effect,args={}){
-   if(!confirm(title(d)+'\n当前版本 '+d.version+'\n'+effect+'\n确认'+labels[op]+'？'))return;
+   if(!await Panels.confirm(title(d)+'\n当前版本 '+d.version+'\n'+effect,labels[op],['revoke','rotate','recode','rollback'].includes(op)))return;
    await write(d,op,args);await list();await show(id)
   }
   if(d.state==='active'){
@@ -49,7 +49,7 @@
    }),btn('撤销',()=>act('revoke','立即禁止新请求，已下载副本无法收回。')),btn('重置提取码',()=>act('recode','旧码与旧授权失效，链接保留。')))
   }
   if(d.version_id){
-   if(d.state!=='revoked')controls.append(btn('延期',()=>{const days=Number(prompt('延长多少天？已过期的从今天起算。','7'));if(days>0)act('extend','延长 '+days+' 天，已过期链接将恢复。',{days})}));
+   if(d.state!=='revoked')controls.append(btn('延期',async()=>{const days=Number(await Panels.input('延长天数','7',{number:true,help:'已过期的从今天起算。'}));if(days>0)await act('extend','延长 '+days+' 天，已过期链接将恢复。',{days})}));
    controls.append(btn('换链接',()=>act('rotate','旧链接和提取码失效，解除撤销，原到期时间不变。')),btn('标记发出',()=>act('sent','仅追加记录，不发送消息。')),btn('记录收货',()=>act('received','请确认客户已收货。仅追加记录。')))
   }
   box.append(el('h3','版本记录'));

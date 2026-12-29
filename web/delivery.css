@@ -1,9 +1,12 @@
-#centers{display:flex;gap:10px;margin-bottom:18px}
-#centers button{font-size:16px;padding:9px 20px}
-#centers .light{background:var(--green);color:white}
-#deliveryFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
-#deliveryFilters input,#deliveryFilters select{margin:0;padding:8px;font-size:14px}
-#summary{margin-top:12px;color:var(--sub)}#storage{padding:12px;background:var(--tint);border-radius:10px}
-.controls{flex-wrap:wrap}.controls button{background:var(--tint)}
-.pick{padding:26px}.pick input{letter-spacing:.08em}#download{display:block;text-align:center;margin-bottom:14px}
-@media(max-width:720px){#deliveryFilters{grid-template-columns:1fr 1fr}.pick{padding:18px}#centers button{flex:1}}
+.pickup{max-width:560px;padding-top:clamp(0px,7vh,78px)}
+.pick input{text-align:center;font:600 24px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.22em;text-transform:uppercase;background:var(--wash);padding:14px}
+.pick input::placeholder{font:400 16px/1.5 sans-serif;letter-spacing:.04em}
+.pick #ask{margin-top:14px;width:100%;min-height:45px}
+.pick .muted{display:block;margin:15px 0 0}
+#deliveryFilters{grid-template-columns:repeat(4,minmax(0,1fr))}
+#summary{margin-top:16px;color:var(--sub);font-size:14px}
+#storage{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 16px;margin:12px 0;padding:14px;background:var(--wash);border-radius:12px}
+#storage p{margin:0}
+#storage p:last-child{grid-column:1/-1;margin-top:6px}
+@media(max-width:800px){#deliveryFilters{grid-template-columns:1fr 1fr}.pickup{padding-top:0}}
+@media(max-width:480px){#storage{grid-template-columns:1fr}}

@@ -13,7 +13,7 @@
  $('home').onclick=()=>{history.replaceState(null,'','/help');location.reload()};
  $('redeem').onsubmit=async e=>{e.preventDefault();const [conversation_id,invite]=$('invite').value.trim().split('.');
  try{visit(await send('/help/redeem',{conversation_id,invite}))}catch(x){err(x.message)}};
- $('logout').onclick=async()=>{if(!confirm('退出后需要商家重新邀请，确定退出？'))return;
+ $('logout').onclick=async()=>{if(!await Panels.confirm('退出后需要商家重新邀请。','退出对话',true))return;
  await send(base+'logout',{});remember(recent().filter(x=>x.id!==cid));sessionStorage.removeItem(draft());sessionStorage.removeItem(draft()+'-formal');history.replaceState(null,'','/help');location.reload()};
  const mark=displayed($('feed'),async n=>{if(view&&BigInt(n)>BigInt(view.customer_read_seq))await send(base+'read',{through_seq:n})});
  function quote(m){
@@ -26,11 +26,14 @@
    const box=$('feed'),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<85;
    view=await pull(base,historyList);
    $('brand').textContent=shop(view.shop)+' · 人工客服'+(view.test?'（测试）':'');
-   $('tip').textContent=(view.display_label?'咨询版本 '+view.display_label+' · ':'')+'人工处理，请收藏本页回访 · 查看回执与退出';
+   $('tip').textContent=(view.display_label?'咨询版本 '+view.display_label+' · ':'')+'收藏本页回访 · 回执与访问设置';
    $('formal').hidden=!view.supplement;
    $('receipts').replaceChildren(...view.receipts.map(r=>node('p','第 '+r.batch+' 批 · '+fmt(r.at)+' · 回执 '+r.id)));
    box.replaceChildren();
-   if(!historyList.length)box.append(node('p','你好，有什么需要帮忙的？留言后可在这里查看回复。','empty'));
+   if(!historyList.length){
+    const welcome=node('div','','empty');
+    welcome.append(node('h2','你好，有什么需要帮忙的？'),node('p','在下方留言，稍后回到这里查看人工回复。'),node('small','聊天附件仅供咨询，补交资料需单独确认。'));box.append(welcome)
+   }
    for(const m of historyList)box.append(bubble(m,false,base+'content/',view.merchant_read_seq,quote,historyList));
    if(bottom)box.scrollTop=box.scrollHeight;
    mark()
@@ -47,13 +50,13 @@
     if(data.cursor!==view.cursor)await refresh();
     retry=1500
    }catch(e){
-    if([401,403,404,410].includes(e.status)){$('room').hidden=true;$('start').hidden=false;err('当前访问已失效，请重新核实。');return}
+    if([401,403,404,410].includes(e.status)){$('room').hidden=true;$('home').hidden=true;$('start').hidden=false;$('brand').textContent='人工客服';$('supplement').close();err('当前访问已失效，请重新核实。');return}
     $('status').textContent='网络异常，正在重连';await new Promise(r=>setTimeout(r,retry));retry=Math.min(30000,retry*2)
    }
   }
  }
  function progress(it){
-  const row=it.row;row.replaceChildren(node('strong',it.f.name),node('small',it.state));
+  const row=it.row;row.replaceChildren(node('strong',it.f.name),node('small',it.state));row.classList.toggle('bad',!!it.failed);row.classList.toggle('complete',!!it.ready);
   if(it.failed)row.append(button('重试',()=>upload(it)));
   row.append(button('移除',async()=>{
    if(posting||pending)return;
@@ -90,14 +93,14 @@
   }e.target.value=''
  };
  function lock(){
-  $('send').textContent=pending?'重试发送':'发送';$('pick').disabled=$('text').disabled=!!pending;
+  $('sendText').textContent=posting?'发送中':pending?'重试发送':'发送';$('send').disabled=posting;$('send').setAttribute('aria-busy',String(posting));$('pick').disabled=$('text').disabled=!!pending;
   for(const b of document.querySelectorAll('.quick button'))b.disabled=!!pending
  }
  async function post(extra={}){
   if(posting)return;
   if(!pending){
    const textOnly=files.some(x=>!x.ready);
-   if(textOnly&&(!$('text').value.trim()&&!extra.text||!confirm('部分附件未就绪。只发文字并保留全部附件稍后再发？')))return err('附件未就绪，请先重试或移除。');
+   if(textOnly&&(!$('text').value.trim()&&!extra.text||!await Panels.confirm('部分附件未就绪。全部附件会留在本页，稍后可单独发送。','只发文字')))return err('附件未就绪，请先重试或移除。');
    const text=$('text').value||extra.text||'';if(!text.trim()&&!files.length)return err('请填写留言');
    const client_message_id=uid();
    pending={...extra,text:extra.text&&$('text').value?extra.text+'\n'+text:text,client_message_id,reply_to:reply?.message_id,attachments:textOnly?[]:files.map(x=>x.id)};
@@ -119,18 +122,19 @@
  $('aftercare').onclick=()=>post({aftercare:true,text:'申请售后修改，请核对本轮内容。'});
  $('done').onclick=()=>post({aftercare:true,text:'已补充完，提交本轮修改供核对。'});
  $('cancel').onclick=()=>$('supplement').close();
- $('formal').onclick=()=>{
+ $('formal').onclick=async()=>{
   if(formalPending){
-   if(confirm('上次正式补交尚未确认送达。按原内容重试第 '+formalPending.batch+' 批？'))$('submit').click();
+   if(await Panels.confirm('上次正式补交尚未确认送达。按原内容重试第 '+formalPending.batch+' 批？','重试补交'))$('submit').click();
    return
   }
   $('order').textContent=shop(view.shop)+' · '+view.order_no;
+  $('supplement').dataset.revision=view.binding_revision;
   $('batch').value=view.suggested;$('requirements').value='';$('sources').replaceChildren();
   for(const m of historyList.filter(m=>m.sender==='customer').reverse()){
    for(const f of [null,...m.files]){
     const row=node('div','','source'),label=node('label','#'+m.seq+' '+(f?.original_name||m.text||'附件消息'));
     const box=node('input');box.type='checkbox';label.prepend(box);
-    const purpose=node('select');for(const x of ['追加','参考','替换'])purpose.append(new Option(x,x));
+    const purpose=node('select');purpose.setAttribute('aria-label','补交用途');for(const x of ['追加','参考','替换'])purpose.append(new Option(x,x));
     const old=node('input');old.placeholder='替换哪份文件';old.hidden=true;purpose.onchange=()=>old.hidden=purpose.value!=='替换';
     row.append(label,purpose,old);row.source=()=>box.checked?{message_id:m.message_id,attachment_id:f?.attachment_id,purpose:purpose.value,replace:old.hidden?'':old.value}:null;
     $('sources').append(row)
@@ -141,14 +145,16 @@
  $('submit').onclick=async()=>{
   const sources=[...$('sources').children].map(x=>x.source()).filter(Boolean);
   if(!formalPending){
-   if(!sources.length||!$('requirements').value.trim())return alert('请填写要求，并勾选原消息或附件。');
-   if(!confirm('确认将 '+sources.length+' 项来源、原消息所选文字、原始时间和用途转为第 '+$('batch').value+' 批正式资料？'))return;
-   formalPending={client_id:uid(),confirmed:true,binding_revision:view.binding_revision,batch:$('batch').value,requirements:$('requirements').value,sources};
+   if(!sources.length||!$('requirements').value.trim())return Panels.notice('请填写要求，并勾选原消息或附件。');
+   const binding_revision=Number($('supplement').dataset.revision);
+   if(!await Panels.confirm($('order').textContent+' · 第 '+$('batch').value+' 批\n将提交 '+sources.length+' 项来源，并保留所选文字、原始时间和用途。','正式补交'))return;
+   if(!$('supplement').open||binding_revision!==view.binding_revision)return Panels.notice('订单信息已更新，请重新核对。');
+   formalPending={client_id:uid(),confirmed:true,binding_revision,batch:$('batch').value,requirements:$('requirements').value,sources};
    sessionStorage.setItem(draft()+'-formal',JSON.stringify(formalPending));
   }
   $('submit').disabled=true;
-  try{const d=await send(base+'supplement',formalPending,formalPending.client_id);formalPending=null;$('supplement').close();alert('补交已收到 · 第 '+d.batch+' 批 · '+d.file_count+' 件\n回执 '+d.submission_id);await refresh()}
-  catch(e){if(e.status&&e.status<500&&e.status!==429)formalPending=null;alert(e.message+(formalPending?'，请原样重试':' '))}
+  try{const d=await send(base+'supplement',formalPending,formalPending.client_id);formalPending=null;$('supplement').close();Panels.notice('第 '+d.batch+' 批 · '+d.file_count+' 件\n回执 '+d.submission_id,'补交已收到');await refresh()}
+  catch(e){if(e.status&&e.status<500&&e.status!==429)formalPending=null;Panels.notice(e.message+(formalPending?'，请原样重试':' '))}
   finally{if(!formalPending)sessionStorage.removeItem(draft()+'-formal');else $('supplement').close();$('submit').disabled=false}
  };
  async function boot(){
@@ -159,7 +165,7 @@
    const d=await send('/help/start',data);sessionStorage.removeItem('zr-entry');visit(d);return
   }
   if(!/^conv_[a-f0-9]{32}$/.test(cid))return;
-  base='/help/'+cid+'/';$('start').hidden=true;$('room').hidden=false;
+  base='/help/'+cid+'/';$('start').hidden=true;$('room').hidden=false;$('home').hidden=false;
   pending=JSON.parse(sessionStorage.getItem(draft())||'null');
   formalPending=JSON.parse(sessionStorage.getItem(draft()+'-formal')||'null');
   if(formalPending)err('有补交待确认，请点击正式补交核对回执。');

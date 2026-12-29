@@ -1,22 +1,62 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>人工客服</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/support.css"><script defer src="/support-client.js"></script><script defer src="/support.js"></script></head>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fc">
+<title>人工客服 · ZRWEB</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/support.css">
+<script defer src="/support-client.js"></script>
+<script defer src="/support.js"></script>
+</head>
 <body class="help"><main class="wrap">
-<header class="brand"><img src="/mark.svg" alt=""><span id="brand">人工客服</span><button class="push" id="home">我的咨询</button></header>
-<section class="paper start" id="start"><h1>继续咨询</h1><p>从店铺收件页、提交回执或取件页发起新咨询。换设备请通过原联系渠道向商家申请一次性邀请码。</p>
-<div id="recent"></div><form id="redeem"><label>回访邀请码<input id="invite" autocomplete="off" required placeholder="粘贴商家提供的完整邀请码"></label><button class="primary">进入对话</button></form></section>
+<header class="brand"><img src="/mark.svg" width="34" height="34" alt="ZRWEB"><span id="brand">人工客服</span>
+<button class="push outline" id="home" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#history"/></svg>我的咨询</button></header>
+<section class="paper start" id="start">
+ <div class="hero">
+  <img src="/folio.svg" class="art" alt="">
+  <div class="kicker"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#chat"/></svg>我的咨询</div>
+  <h1>继续上次的对话</h1>
+  <p>发起新咨询，请从店铺收件页、提交回执或取件页进入。</p>
+ </div>
+ <div class="sheet">
+  <div id="recent"></div>
+  <form id="redeem">
+   <label>回访邀请码<input id="invite" autocomplete="off" required placeholder="粘贴商家提供的完整邀请码"></label>
+   <p>更换设备后，请通过原联系渠道向商家申请一次性邀请码。</p>
+   <button class="primary">进入对话<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#arrow"/></svg></button>
+  </form>
+ </div>
+</section>
 <section id="room" class="paper" hidden>
-<details><summary id="tip">留言由人工处理，关闭网页后请主动回访。</summary>
-<p>收藏当前页面并用同一浏览器打开。访问权限保留 30 天，清除浏览器数据或换机后需重新核实。请勿提交密码、付款信息或无关个人资料。附件未查毒，请谨慎打开。</p>
-<p>微信选不到文件时请使用系统浏览器，跨浏览器需重新核实。聊天附件仅供咨询，正式补交需要单独确认。</p>
-<div id="receipts"></div><button id="logout">退出并撤销本机访问</button></details>
-<div id="feed" class="feed" aria-live="polite"></div>
-<div class="composer">
-<div class="quick"><button id="human">找人工</button><button id="urgent">紧急</button><button id="aftercare">申请修改</button><button id="done">已补充完</button><button id="formal" hidden>正式补交</button></div>
-<div id="quote"></div><div id="files"></div>
-<textarea id="text" rows="2" maxlength="4000" placeholder="描述问题，注明看到的文件版本…"></textarea>
-<div class="top"><label class="selectfiles">＋ 附件<input type="file" id="pick" multiple></label><small id="status"></small><button class="send" id="send">发送</button></div>
-</div></section>
+ <details>
+  <summary id="tip">人工处理，请收藏本页回访</summary>
+  <p>请用同一浏览器查看回复。访问权限保留 30 天，清除浏览器数据或换机后需重新核实。请勿提交密码、付款信息或无关个人资料。附件未查毒，请谨慎打开。</p>
+  <p>微信选不到文件时请使用系统浏览器，跨浏览器需重新核实。聊天附件仅供咨询，正式补交需要单独确认。</p>
+  <div id="receipts"></div><button id="logout"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#exit"/></svg>退出并撤销本机访问</button>
+ </details>
+ <div id="feed" class="feed" aria-label="对话记录" aria-live="polite"></div>
+ <div class="composer">
+  <div class="quick">
+   <button id="human"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#support"/></svg>找人工</button><button id="urgent"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#urgent"/></svg>紧急</button>
+   <button id="aftercare"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#edit"/></svg>申请修改</button><button id="done"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#check"/></svg>已补充完</button>
+   <button id="formal" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#upload"/></svg>正式补交</button>
+  </div>
+  <div id="quote"></div><div id="files"></div>
+  <textarea id="text" rows="2" maxlength="4000" aria-label="输入留言" placeholder="描述问题，注明看到的文件版本…"></textarea>
+  <div class="top"><label class="selectfiles"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#clip"/></svg>附件<input type="file" id="pick" multiple></label>
+   <small id="status" role="status"></small><button class="send" id="send"><span id="sendText">发送</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#send"/></svg></button>
+  </div>
+ </div>
+</section>
 <p role="alert" id="alert" class="error"></p>
-<dialog id="supplement"><div class="top"><h2>确认正式补交</h2><button id="cancel">关闭</button></div><p id="order"></p><label>批次<input id="batch" maxlength="4" inputmode="numeric"></label>
-<label>本次要求<textarea id="requirements" maxlength="10000"></textarea></label><div id="sources"></div><p class="muted">只会提交勾选的来源和附件。原件保留，补交不会授权开工。</p><button id="submit" class="primary">核对并提交</button></dialog>
+<dialog id="supplement" aria-labelledby="formalTitle">
+ <div class="top"><h2 id="formalTitle">确认正式补交</h2><button id="cancel" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#close"/></svg></button></div>
+ <p id="order"></p><label>批次<input id="batch" maxlength="4" inputmode="numeric"></label>
+ <label>本次要求<textarea id="requirements" maxlength="10000" placeholder="说明需要新增或替换的内容"></textarea></label>
+ <h3>选择留言和附件</h3><div id="sources"></div>
+ <p class="muted">只提交勾选的内容。原件保留，补交不会授权开工。</p><button id="submit" class="primary">核对并提交</button>
+</dialog>
 </main></body></html>

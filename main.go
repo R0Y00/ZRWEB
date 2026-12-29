@@ -414,7 +414,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/support.js", "/support.css", "/workbench.js", "/support-client.js":
 		http.ServeFileFS(w, r, pages, "web"+p)
 		return
-	case "/style.css", "/form.js", "/admin.js", "/mark.svg", "/delivery.js", "/pickup.js", "/delivery.css":
+	case "/style.css", "/form.js", "/admin.js", "/mark.svg", "/icons.svg", "/folio.svg", "/delivery.js", "/pickup.js", "/delivery.css":
 		http.ServeFileFS(w, r, pages, "web"+p)
 		return
 	case "/admin":
