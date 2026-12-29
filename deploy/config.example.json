@@ -1,4 +1,10 @@
 {
+  "Support": {
+    "Mode": "off",
+    "QuotaMiB": 1024,
+    "FreshSeconds": 300,
+    "Shops": {"main": "open", "branch02": "open"}
+  },
   "Delivery": {
     "Mode": "off",
     "Days": 7,

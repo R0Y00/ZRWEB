@@ -49,6 +49,13 @@ func (c *center) pickup(w http.ResponseWriter, r *http.Request) {
 	if len(p) == 1 {
 		audit(tx, d, d.Current, "visit", "visitor", 0)
 		must(tx.Commit())
+		if s := c.app.help; s != nil && s.test == d.Test && s.cfg.Shops[d.Shop] == "open" {
+			b, err := pages.ReadFile("web/pickup.html")
+			must(err)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write([]byte(strings.Replace(string(b), "<body>", "<body data-support>", 1)))
+			return
+		}
 		http.ServeFileFS(w, r, pages, "web/pickup.html")
 		return
 	}
@@ -65,6 +72,10 @@ func (c *center) pickup(w http.ResponseWriter, r *http.Request) {
 		audit(tx, d, v.ID, "verified", "visitor", 0)
 		must(tx.Commit())
 		http.SetCookie(w, &http.Cookie{Name: "zr_pickup", Value: until + "." + grant(until), Path: "/d/" + d.Token + "/", HttpOnly: true, Secure: strings.HasPrefix(origin, "https:"), SameSite: http.SameSiteStrictMode, MaxAge: 3600})
+		if c.app.help != nil && c.app.help.test == d.Test {
+			at := now()
+			http.SetCookie(w, &http.Cookie{Name: "zr_seen", Value: at + "." + c.mac("support|"+origin+"|"+d.Token+"|"+v.ID+"|"+strconv.Itoa(d.Rev)+"|"+at), Path: "/help/start", HttpOnly: true, Secure: strings.HasPrefix(origin, "https:"), SameSite: http.SameSiteStrictMode, MaxAge: 900})
+		}
 		key := []rune(strings.TrimSpace(d.Number))
 		masked := "••••"
 		if len(key) > 4 {

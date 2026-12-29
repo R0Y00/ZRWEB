@@ -62,11 +62,15 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 		if !read(w, r, &v) {
 			return
 		}
-		if !equal(v.Password, a.pass) {
+		staff := a.help != nil && equal(v.Password, a.help.staffPass)
+		if !staff && !equal(v.Password, a.pass) {
 			fail(w, 401, "管理密码不正确")
 			return
 		}
 		k := id("")
+		if staff {
+			k = "staff_" + k
+		}
 		a.mu.Lock()
 		for t, end := range a.sessions {
 			if time.Now().After(end) {
@@ -94,12 +98,28 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 		fail(w, 401, "请重新登录")
 		return
 	}
+	if strings.HasPrefix(c.Value, "staff_") && !(post && p == "logout") && !strings.HasPrefix(p, "support/") {
+		if p == "dashboard" && !post && a.help != nil {
+			ok(w, M{"support": true, "staff_only": true, "delivery": false})
+		} else {
+			fail(w, 403, "仅限客服工作台")
+		}
+		return
+	}
 	if strings.HasPrefix(p, "deliveries") {
 		if a.center == nil {
 			missing(w)
 			return
 		}
 		a.center.route(w, r, true)
+		return
+	}
+	if strings.HasPrefix(p, "support/") {
+		if a.help == nil {
+			missing(w)
+			return
+		}
+		a.help.handle(w, r, digest([]byte(c.Value)))
 		return
 	}
 	q := r.URL.Query()
@@ -181,7 +201,7 @@ func (a *app) manage(w http.ResponseWriter, r *http.Request, origin string) {
 			}
 			events = append(events, M{"time": t, "id": k, "action": s})
 		}
-		ok(w, M{"delivery": a.center != nil, "shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
+		ok(w, M{"support": a.help != nil, "delivery": a.center != nil, "shops": shops, "used": used, "free": free, "quota": a.QuotaMiB * MiB, "warning": used*10 >= a.QuotaMiB*MiB*8 || free < (a.ReserveMiB+a.TotalMiB)*MiB, "events": events})
 	case "qr":
 		for _, s := range a.shops(origin) {
 			if s.ID == q.Get("shop") {

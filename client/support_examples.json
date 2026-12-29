@@ -1,0 +1,519 @@
+{
+  "about": "仅为虚构数据。pages 前两页属于主店，第三页属于分店，序号无需连续。链路演示两店同号、开工前要求、客户仍看到旧版、人工先核实。商家确认发送使用测试租约。没有真实凭据，无生产请求。",
+  "examples": {
+    "pages": [
+      {
+        "items": [
+          {
+            "seq": "1",
+            "event_id": "evt_00000000000000000000000000000001",
+            "shop_id": "main",
+            "test": true,
+            "conversation_id": "conv_00000000000000000000000000000001",
+            "type": "message.created",
+            "resource_id": "msg_00000000000000000000000000000001",
+            "revision": 2,
+            "occurred_at": "2026-12-29T09:02:00+08:00"
+          }
+        ],
+        "next_cursor": "main-page-1",
+        "has_more": true
+      },
+      {
+        "items": [
+          {
+            "seq": "3",
+            "event_id": "evt_00000000000000000000000000000003",
+            "shop_id": "main",
+            "test": true,
+            "conversation_id": "conv_00000000000000000000000000000001",
+            "type": "message.created",
+            "resource_id": "msg_00000000000000000000000000000002",
+            "revision": 3,
+            "occurred_at": "2026-12-29T09:08:00+08:00"
+          }
+        ],
+        "next_cursor": "main-page-2",
+        "has_more": false
+      },
+      {
+        "items": [
+          {
+            "seq": "2",
+            "event_id": "evt_00000000000000000000000000000002",
+            "shop_id": "branch02",
+            "test": true,
+            "conversation_id": "conv_00000000000000000000000000000002",
+            "type": "message.created",
+            "resource_id": "msg_00000000000000000000000000000003",
+            "revision": 2,
+            "occurred_at": "2026-12-29T09:03:00+08:00"
+          }
+        ],
+        "next_cursor": "branch-page-1",
+        "has_more": false
+      }
+    ],
+    "states": [
+      {
+        "conversation_id": "conv_00000000000000000000000000000001",
+        "shop_id": "main",
+        "test": true,
+        "binding": "verified",
+        "binding_revision": 1,
+        "order_no": "000123",
+        "order_key": "000123",
+        "unit": "第7组",
+        "revision": 3,
+        "state": "open",
+        "mode": "human_queue",
+        "last_seq": "2",
+        "last_inbound_seq": "2",
+        "merchant_read_seq": "0",
+        "customer_read_seq": "0",
+        "case_ids": [],
+        "updated_at": "2026-12-29T09:09:00+08:00",
+        "context": {
+          "binding_revision": 1,
+          "context_seq": "1",
+          "as_of": "2026-12-29T09:10:00+08:00",
+          "source": "windows",
+          "start_state": "started",
+          "first_started_at": "2026-12-29T09:05:00+08:00",
+          "progress": "packed",
+          "history": "unknown",
+          "recorded_count": 0,
+          "repeat_minutes": 60,
+          "customer_seen": {
+            "label": "V1",
+            "source": "customer_statement",
+            "at": "2026-12-29T09:08:00+08:00"
+          },
+          "verified_version": {
+            "label": "V2",
+            "source": "pc_verified",
+            "at": "2026-12-29T09:09:00+08:00"
+          }
+        }
+      },
+      {
+        "conversation_id": "conv_00000000000000000000000000000002",
+        "shop_id": "branch02",
+        "test": true,
+        "binding": "verified",
+        "binding_revision": 1,
+        "order_no": "000123",
+        "order_key": "分店02-000123",
+        "unit": "第7组",
+        "revision": 2,
+        "state": "open",
+        "mode": "human_queue",
+        "last_seq": "1",
+        "last_inbound_seq": "1",
+        "merchant_read_seq": "0",
+        "customer_read_seq": "0",
+        "case_ids": [],
+        "updated_at": "2026-12-29T09:09:00+08:00"
+      }
+    ],
+    "main_messages": {
+      "items": [
+        {
+          "message_id": "msg_00000000000000000000000000000001",
+          "conversation_id": "conv_00000000000000000000000000000001",
+          "seq": "1",
+          "sender": "customer",
+          "text": "第7组，第一版不要右视图。",
+          "received_at": "2026-12-29T09:02:00+08:00",
+          "files": []
+        },
+        {
+          "message_id": "msg_00000000000000000000000000000002",
+          "conversation_id": "conv_00000000000000000000000000000001",
+          "seq": "2",
+          "sender": "customer",
+          "text": "我看到的 V1 上还有右视图，请帮我核对。",
+          "received_at": "2026-12-29T09:08:00+08:00",
+          "files": [
+            {
+              "attachment_id": "att_00000000000000000000000000000001",
+              "original_name": "变更说明.txt",
+              "size_bytes": 4,
+              "sha256": "0d6e4079e36703ebd37c00722f5891d28b0e2811dc114b129215123adcce3605",
+              "state": "ready"
+            }
+          ]
+        }
+      ],
+      "next_after_seq": "2",
+      "has_more": false
+    },
+    "branch_messages": {
+      "items": [
+        {
+          "message_id": "msg_00000000000000000000000000000003",
+          "conversation_id": "conv_00000000000000000000000000000002",
+          "seq": "1",
+          "sender": "customer",
+          "text": "分店02，请只看折流板。",
+          "received_at": "2026-12-29T09:03:00+08:00",
+          "files": [
+            {
+              "attachment_id": "att_00000000000000000000000000000002",
+              "original_name": "变更说明.txt",
+              "size_bytes": 8,
+              "sha256": "2f60c6d0a125c1d90716e48b526e557d25940b07649db39f22358d023b7d83f4",
+              "state": "ready"
+            }
+          ]
+        }
+      ],
+      "next_after_seq": "1",
+      "has_more": false
+    },
+    "read": {
+      "through_seq": "2"
+    },
+    "read_response": {
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "merchant_read_seq": "2"
+    },
+    "claim": {
+      "action": "acquire",
+      "expected_revision": 3,
+      "operator_ref": "operator-demo-01"
+    },
+    "lease": {
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "status": "acquired",
+      "revision": 4,
+      "lease_id": "test-lease-0001",
+      "expires_at": "2026-12-29T09:13:00+08:00"
+    },
+    "reply": {
+      "expected_revision": 4,
+      "operator_ref": "operator-demo-01",
+      "seen_inbound_seq": "2",
+      "client_message_id": "reply-demo-001",
+      "lease_id": "test-lease-0001",
+      "reply_to": "msg_00000000000000000000000000000002",
+      "based_on_context_seq": "1",
+      "text": "收到，我先核对您手上的版本和这次提到的右视图。"
+    },
+    "posted": {
+      "message_id": "msg_00000000000000000000000000000004",
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "seq": "3",
+      "sender": "merchant",
+      "text": "收到，我先核对您手上的版本和这次提到的右视图。",
+      "received_at": "2026-12-29T09:12:00+08:00",
+      "files": [],
+      "reply_to": "msg_00000000000000000000000000000002",
+      "client_message_id": "reply-demo-001"
+    },
+    "create": {
+      "expected_revision": 5,
+      "client_case_id": "demo-case-001",
+      "selected_message_ids": [
+        "msg_00000000000000000000000000000001",
+        "msg_00000000000000000000000000000002"
+      ],
+      "title": "核对 V1 是否遗漏删图",
+      "unit": "第7组"
+    },
+    "created": {
+      "case_id": "case_00000000000000000000000000000001",
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "revision": 1,
+      "binding_revision": 1,
+      "title": "核对 V1 是否遗漏删图",
+      "unit": "第7组",
+      "state": "collecting",
+      "selected_message_ids": [
+        "msg_00000000000000000000000000000001",
+        "msg_00000000000000000000000000000002"
+      ],
+      "updated_at": "2026-12-29T09:13:00+08:00"
+    },
+    "update": {
+      "expected_revision": 1,
+      "action": "update",
+      "detail": {
+        "classification": "unknown",
+        "selected_message_ids": [
+          "msg_00000000000000000000000000000001",
+          "msg_00000000000000000000000000000002"
+        ],
+        "changes": [
+          {
+            "message_id": "msg_00000000000000000000000000000002",
+            "position": "总装图右侧",
+            "action": "confirm",
+            "previous": "客户称 V1 仍有右视图",
+            "requested": "先查 V2 是否已改和已发",
+            "impact": "联查投影、索引和尺寸线",
+            "evidence": "主店第 1、2 条留言",
+            "attachment_ids": [
+              "att_00000000000000000000000000000001"
+            ]
+          }
+        ],
+        "unchanged": [
+          "未要求变更的其他视图"
+        ],
+        "format": [
+          "DWG",
+          "PDF"
+        ],
+        "attachments": [
+          "att_00000000000000000000000000000001"
+        ],
+        "conflicts": [
+          "客户称手上是 V1，已验的是 V2，实际发出版本待核"
+        ],
+        "urgency": "normal",
+        "baseline": "待核 V1 与已验 V2，禁止直接发稿",
+        "customer_seen": {
+          "label": "V1",
+          "source": "customer_statement",
+          "at": "2026-12-29T09:08:00+08:00"
+        }
+      }
+    },
+    "updated": {
+      "case_id": "case_00000000000000000000000000000001",
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "revision": 2,
+      "binding_revision": 1,
+      "title": "核对 V1 是否遗漏删图",
+      "unit": "第7组",
+      "state": "collecting",
+      "selected_message_ids": [
+        "msg_00000000000000000000000000000001",
+        "msg_00000000000000000000000000000002"
+      ],
+      "updated_at": "2026-12-29T09:14:00+08:00",
+      "detail": {
+        "classification": "unknown",
+        "selected_message_ids": [
+          "msg_00000000000000000000000000000001",
+          "msg_00000000000000000000000000000002"
+        ],
+        "changes": [
+          {
+            "message_id": "msg_00000000000000000000000000000002",
+            "position": "总装图右侧",
+            "action": "confirm",
+            "previous": "客户称 V1 仍有右视图",
+            "requested": "先查 V2 是否已改和已发",
+            "impact": "联查投影、索引和尺寸线",
+            "evidence": "主店第 1、2 条留言",
+            "attachment_ids": [
+              "att_00000000000000000000000000000001"
+            ]
+          }
+        ],
+        "unchanged": [
+          "未要求变更的其他视图"
+        ],
+        "format": [
+          "DWG",
+          "PDF"
+        ],
+        "attachments": [
+          "att_00000000000000000000000000000001"
+        ],
+        "conflicts": [
+          "客户称手上是 V1，已验的是 V2，实际发出版本待核"
+        ],
+        "urgency": "normal",
+        "baseline": "待核 V1 与已验 V2，禁止直接发稿",
+        "customer_seen": {
+          "label": "V1",
+          "source": "customer_statement",
+          "at": "2026-12-29T09:08:00+08:00"
+        }
+      }
+    },
+    "status_request": {
+      "binding_revision": 1,
+      "context_seq": "1",
+      "as_of": "2026-12-29T09:10:00+08:00",
+      "source": "windows",
+      "start_state": "started",
+      "first_started_at": "2026-12-29T09:05:00+08:00",
+      "progress": "packed",
+      "history": "unknown",
+      "recorded_count": 0,
+      "repeat_minutes": 60,
+      "customer_seen": {
+        "label": "V1",
+        "source": "customer_statement",
+        "at": "2026-12-29T09:08:00+08:00"
+      },
+      "verified_version": {
+        "label": "V2",
+        "source": "pc_verified",
+        "at": "2026-12-29T09:09:00+08:00"
+      }
+    },
+    "status_response": {
+      "conversation_id": "conv_00000000000000000000000000000001",
+      "binding_revision": 1,
+      "context_seq": "1",
+      "as_of": "2026-12-29T09:10:00+08:00"
+    },
+    "conflict": {
+      "request_id": "req-demo-001",
+      "error": {
+        "code": "stale_revision",
+        "message": "状态已变化，请刷新。",
+        "retryable": false,
+        "current_revision": 6
+      }
+    },
+    "bootstrap": {
+      "snapshot_id": "snapshot-main-01",
+      "at_cursor": "main-page-2",
+      "conversations": [
+        {
+          "conversation_id": "conv_00000000000000000000000000000001",
+          "shop_id": "main",
+          "test": true,
+          "binding": "verified",
+          "binding_revision": 1,
+          "order_no": "000123",
+          "order_key": "000123",
+          "unit": "第7组",
+          "revision": 3,
+          "state": "open",
+          "mode": "human_queue",
+          "last_seq": "2",
+          "last_inbound_seq": "2",
+          "merchant_read_seq": "0",
+          "customer_read_seq": "0",
+          "case_ids": [],
+          "updated_at": "2026-12-29T09:09:00+08:00",
+          "context": {
+            "binding_revision": 1,
+            "context_seq": "1",
+            "as_of": "2026-12-29T09:10:00+08:00",
+            "source": "windows",
+            "start_state": "started",
+            "first_started_at": "2026-12-29T09:05:00+08:00",
+            "progress": "packed",
+            "history": "unknown",
+            "recorded_count": 0,
+            "repeat_minutes": 60,
+            "customer_seen": {
+              "label": "V1",
+              "source": "customer_statement",
+              "at": "2026-12-29T09:08:00+08:00"
+            },
+            "verified_version": {
+              "label": "V2",
+              "source": "pc_verified",
+              "at": "2026-12-29T09:09:00+08:00"
+            }
+          }
+        }
+      ],
+      "next_page": ""
+    }
+  },
+  "schema_names": {
+    "pages": "Events",
+    "states": "Conversation",
+    "main_messages": "Messages",
+    "branch_messages": "Messages",
+    "read": "Read",
+    "read_response": "Receipt",
+    "claim": "Claim",
+    "lease": "Lease",
+    "reply": "Reply",
+    "posted": "Message",
+    "create": "CreateCase",
+    "created": "Case",
+    "update": "CaseAction",
+    "updated": "Case",
+    "status_request": "Context",
+    "status_response": "ProjectionReceipt",
+    "conflict": "Error",
+    "bootstrap": "Bootstrap"
+  },
+  "array_examples": [
+    "pages",
+    "states"
+  ],
+  "main_order_steps": [
+    {
+      "operation": "project",
+      "request": "status_request",
+      "response": "status_response",
+      "idempotency_key": "synthetic-key-000"
+    },
+    {
+      "operation": "bootstrap",
+      "request": null,
+      "response": "bootstrap"
+    },
+    {
+      "operation": "messages",
+      "request": null,
+      "response": "main_messages"
+    },
+    {
+      "operation": "read",
+      "request": "read",
+      "response": "read_response",
+      "idempotency_key": "synthetic-key-003"
+    },
+    {
+      "operation": "claim",
+      "request": "claim",
+      "response": "lease",
+      "idempotency_key": "synthetic-key-004"
+    },
+    {
+      "operation": "reply",
+      "request": "reply",
+      "response": "posted",
+      "idempotency_key": "synthetic-key-005"
+    },
+    {
+      "operation": "createCase",
+      "request": "create",
+      "response": "created",
+      "idempotency_key": "synthetic-key-006"
+    },
+    {
+      "operation": "changeCase",
+      "request": "update",
+      "response": "updated",
+      "idempotency_key": "synthetic-key-007"
+    }
+  ],
+  "fixture_text_by_attachment": {
+    "att_00000000000000000000000000000001": "main",
+    "att_00000000000000000000000000000002": "branch02"
+  },
+  "expected": {
+    "orders": [
+      "000123",
+      "分店02-000123"
+    ],
+    "unique_inbound": 3,
+    "prior_to_start": [
+      "msg_00000000000000000000000000000001"
+    ],
+    "after_start": [
+      "msg_00000000000000000000000000000002"
+    ],
+    "unknown_start": [
+      "msg_00000000000000000000000000000003"
+    ],
+    "owner_handover_count_change": 0,
+    "model_calls": 0,
+    "work_orders": 0
+  }
+}

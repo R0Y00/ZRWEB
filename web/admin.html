@@ -6,7 +6,9 @@
 <p class="error" id="err"></p><button class="primary">登录</button></form>
 <div id="panel" hidden>
 <header class="brand"><img src="/mark.svg" alt="">收件管理<button class="push" id="events">操作记录</button><button id="logout">退出</button></header>
-<nav id="centers" hidden><button class="light" id="inboxTab">收件箱</button><button id="deliveryTab">交付中心</button></nav>
+<link rel="stylesheet" href="/support.css"><script defer src="/support-client.js"></script><script defer src="/workbench.js"></script>
+<nav id="centers" hidden><button class="light" id="inboxTab">收件箱</button><button id="deliveryTab">交付中心</button><button id="supportTab" hidden>客服 / 售后</button></nav>
+<section id="workbench" hidden></section>
 <div id="inboxPanel"><div class="stats" id="stats"></div>
 <section class="paper inbox"><div class="top"><h2>全部订单</h2><button id="refresh">刷新</button></div>
 <form id="filters">

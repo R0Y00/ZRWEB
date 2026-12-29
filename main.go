@@ -48,6 +48,7 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 func equal(x, y string) bool { return x != "" && subtle.ConstantTimeCompare([]byte(x), []byte(y)) == 1 }
 
 type Config struct {
+	Support                                        supportConfig
 	Delivery                                       deliveryConfig
 	Listen                                         string
 	FileMiB, TotalMiB, Count, QuotaMiB, ReserveMiB int64
@@ -56,7 +57,7 @@ type Config struct {
 }
 
 func defaults() Config {
-	return Config{deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+	return Config{supportDefaults(), deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
 }
 func (c Config) valid() bool {
 	h, _, err := net.SplitHostPort(c.Listen)
@@ -68,6 +69,7 @@ type bucket struct {
 	n      int
 }
 type app struct {
+	help   *support
 	center *center
 	Config
 	dir, pass, key string
@@ -181,6 +183,24 @@ func main() {
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]
 	}
+	lab := cmd == "serve-lab"
+	if lab {
+		if len(os.Args) != 3 || !filepath.IsAbs(os.Args[2]) {
+			log.Fatal("serve-lab requires an absolute lab path")
+		}
+		dir = os.Args[2]
+		if _, err := os.Stat(filepath.Join(dir, ".support-lab")); err != nil {
+			log.Fatal("not a support lab")
+		}
+		cmd = "serve"
+	}
+	if cmd == "support-lab" {
+		if err := supportLab(dir); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Isolated support lab initialized. Start with serve-lab and the same absolute path.")
+		return
+	}
 	if cmd == "init" {
 		if e := initialize(dir); e != nil {
 			log.Fatal(e)
@@ -205,6 +225,9 @@ func main() {
 		log.Fatal(e)
 	}
 	defer a.db.Close()
+	if lab && (a.Support.Mode != "test" || a.Delivery.Mode == "live" || a.Listen != "127.0.0.1:18787") {
+		log.Fatal("unsafe support lab configuration")
+	}
 	if cmd == "links" {
 		local := "http://" + a.Listen
 		fmt.Println(local + "/admin")
@@ -214,7 +237,7 @@ func main() {
 		return
 	}
 	if cmd != "serve" {
-		log.Fatal("commands: init serve links rotate-admin rotate-sync")
+		log.Fatal("commands: init serve links rotate-admin rotate-sync support-lab serve-lab")
 	}
 	if a.Delivery.Mode != "off" {
 		a.center, e = newCenter(a)
@@ -224,8 +247,22 @@ func main() {
 			defer a.center.db.Close()
 		}
 	}
+	if a.Support.Mode != "off" {
+		a.help, e = openSupport(a)
+		if e != nil {
+			if lab {
+				log.Fatal("cannot load support lab")
+			}
+			log.Println("Support disabled: check private directory, credentials and configuration")
+		} else {
+			defer a.help.db.Close()
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if a.help != nil {
+		go a.help.maintain(ctx)
+	}
 	go func() {
 		for {
 			a.cleanup()
@@ -340,6 +377,14 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
 	origin := requestOrigin(r)
+	if strings.HasPrefix(r.URL.Path, "/api/v1/support/") || strings.HasPrefix(r.URL.Path, "/help/") || r.URL.Path == "/help" {
+		if a.help == nil {
+			missing(w)
+			return
+		}
+		a.help.handle(w, r, "")
+		return
+	}
 	if origin == "" {
 		fail(w, 421, "站点地址无效")
 		return
@@ -366,6 +411,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch p {
+	case "/support.js", "/support.css", "/workbench.js", "/support-client.js":
+		http.ServeFileFS(w, r, pages, "web"+p)
+		return
 	case "/style.css", "/form.js", "/admin.js", "/mark.svg", "/delivery.js", "/pickup.js", "/delivery.css":
 		http.ServeFileFS(w, r, pages, "web"+p)
 		return

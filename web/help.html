@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人工客服</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/support.css"><script defer src="/support-client.js"></script><script defer src="/support.js"></script></head>
+<body class="help"><main class="wrap">
+<header class="brand"><img src="/mark.svg" alt=""><span id="brand">人工客服</span><button class="push" id="home">我的咨询</button></header>
+<section class="paper start" id="start"><h1>继续咨询</h1><p>从店铺收件页、提交回执或取件页发起新咨询。换设备请通过原联系渠道向商家申请一次性邀请码。</p>
+<div id="recent"></div><form id="redeem"><label>回访邀请码<input id="invite" autocomplete="off" required placeholder="粘贴商家提供的完整邀请码"></label><button class="primary">进入对话</button></form></section>
+<section id="room" class="paper" hidden>
+<details><summary id="tip">留言由人工处理，关闭网页后请主动回访。</summary>
+<p>收藏当前页面并用同一浏览器打开。访问权限保留 30 天，清除浏览器数据或换机后需重新核实。请勿提交密码、付款信息或无关个人资料。附件未查毒，请谨慎打开。</p>
+<p>微信选不到文件时请使用系统浏览器，跨浏览器需重新核实。聊天附件仅供咨询，正式补交需要单独确认。</p>
+<div id="receipts"></div><button id="logout">退出并撤销本机访问</button></details>
+<div id="feed" class="feed" aria-live="polite"></div>
+<div class="composer">
+<div class="quick"><button id="human">找人工</button><button id="urgent">紧急</button><button id="aftercare">申请修改</button><button id="done">已补充完</button><button id="formal" hidden>正式补交</button></div>
+<div id="quote"></div><div id="files"></div>
+<textarea id="text" rows="2" maxlength="4000" placeholder="描述问题，注明看到的文件版本…"></textarea>
+<div class="top"><label class="selectfiles">＋ 附件<input type="file" id="pick" multiple></label><small id="status"></small><button class="send" id="send">发送</button></div>
+</div></section>
+<p role="alert" id="alert" class="error"></p>
+<dialog id="supplement"><div class="top"><h2>确认正式补交</h2><button id="cancel">关闭</button></div><p id="order"></p><label>批次<input id="batch" maxlength="4" inputmode="numeric"></label>
+<label>本次要求<textarea id="requirements" maxlength="10000"></textarea></label><div id="sources"></div><p class="muted">只会提交勾选的来源和附件。原件保留，补交不会授权开工。</p><button id="submit" class="primary">核对并提交</button></dialog>
+</main></body></html>

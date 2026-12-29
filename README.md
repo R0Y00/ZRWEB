@@ -1,5 +1,12 @@
 # ZRWEB · 宝塔面板部署
 
+## 人工客服与售后 v1
+
+默认关闭。现有收件和交付项目无需调整。新功能含手机聊天、正式补件、人工认领、售后工单和 Windows 增量接口。独立开发分支 `codex/support-v1` 提供 Linux x86_64 程序，尚未上线或联调。
+
+- [宝塔隔离部署、密码位置、使用方法和回退](docs/SUPPORT.md)
+- [Windows OpenAPI](docs/support.openapi.json) · [两店虚构客户端](client/support_demo.py) · [验收状态](docs/SUPPORT_ACCEPTANCE.md)
+
 ## 交付中心 v1
 
 新交付模块默认关闭。旧收件配置和同步凭据继续使用。交付由 Windows 端核准并发布，后台负责取码、复制、延期、撤销、回退和审计。仅上传不会开放下载。交付库和私有文件单独存放在数据目录的 delivery 子目录中。

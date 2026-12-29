@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), form=$('form'), fields=form.elements;
 const base=location.pathname+'/', MiB=1048576;
+function consult(data){sessionStorage.setItem('zr-entry',JSON.stringify({entry:location.pathname.split('/')[2],...data}));location.assign('/help#new')}
 let cfg, busy=false, files=[], nonce, pending;
 const size=n=>n>=MiB?(n/MiB).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 function error(msg=''){$('error').textContent=msg}
@@ -91,8 +92,12 @@ form.onsubmit=async e=>{
  const line=node('div','');line.append(node('span',k),node('strong',v));ticket.append(line)
  }
  if(+d.batch>=9999)$('more').hidden=true;
+ if(cfg.support){
+ const next=node('button','继续咨询 / 补充资料');next.className='primary';
+ const ref={submission_id:d.submission_id,nonce:pending.nonce};next.onclick=()=>consult(ref);ticket.append(next);$('ask').onclick=next.onclick
+ }
  $('more').onclick=()=>{
- pending=null;nonce=token();files=[];$('list').replaceChildren();fields.batch.value=String(+d.batch+1).padStart(2,'0');
+ $('ask').onclick=()=>consult({});pending=null;nonce=token();files=[];$('list').replaceChildren();fields.batch.value=String(+d.batch+1).padStart(2,'0');
  fields.requirements.value='';fields.requirements.oninput();form.hidden=false;$('receipt').hidden=true;$('title').textContent='补充订单资料';$('guide').textContent='只需说明本次新增或修改的内容。';refresh()
  };
  window.scrollTo(0,0)
@@ -103,6 +108,7 @@ form.onsubmit=async e=>{
 };
 call('info').then(d=>{
  cfg=d;nonce=token();$('shop').textContent=d.shop;
+ if(d.support){$('ask').hidden=false;$('ask').onclick=()=>consult({})}
  $('limits').textContent='最多 '+d.count+' 个，单个 '+d.file+' MB，合计 '+d.total+' MB';
  $('formats').textContent='支持格式：'+d.formats.toUpperCase().split(' ').join('、');
  $('privacy').textContent=d.retention+d.contact;form.hidden=false

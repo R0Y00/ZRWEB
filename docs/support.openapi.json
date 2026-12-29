@@ -1,0 +1,2276 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ZRWEB 客服与售后 · Windows API",
+    "version": "1.0.0",
+    "description": "尚未部署。只定义 Windows 机器接口，客户网页和商家网页不可复用本凭据。凭据绑定安装主体、站点、环境、店铺及 x-required-scope。仅用虚构数据。"
+  },
+  "servers": [
+    {
+      "url": "https://sandbox.example.invalid/api/v1/support",
+      "description": "占位，未配置任何可用站点"
+    }
+  ],
+  "security": [
+    {
+      "Machine": []
+    }
+  ],
+  "paths": {
+    "/events": {
+      "get": {
+        "operationId": "events",
+        "summary": "按当前凭据增量拉取事件索引",
+        "description": "按当前凭据增量拉取事件索引",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "default": "0"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 25,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Events"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bootstrap": {
+      "get": {
+        "operationId": "bootstrap",
+        "summary": "建立或继续一致快照",
+        "description": "首请求不传 snapshot_id 与 page，继续时一起传。最后 next_page 为空串。",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bootstrap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}": {
+      "get": {
+        "operationId": "conversation",
+        "summary": "取得商家可见的会话和状态",
+        "description": "取得商家可见的会话和状态",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}/messages": {
+      "get": {
+        "operationId": "messages",
+        "summary": "按消息序号补拉对客消息",
+        "description": "按消息序号补拉对客消息",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18})$",
+              "default": "0"
+            }
+          },
+          {
+            "name": "through_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Messages"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "reply",
+        "summary": "发送商家已确认的纯文本回复",
+        "description": "发送商家已确认的纯文本回复",
+        "x-required-scope": "reply",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reply"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{attachment_id}/content": {
+      "get": {
+        "operationId": "file",
+        "summary": "下载当前授权的客服附件",
+        "description": "下载当前授权的客服附件",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^att_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^bytes=[0-9]+-[0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "私有文件，仅 ready 时可用。续传时核 Content-Range，重组完整件后核 sha256。",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": false
+              }
+            }
+          },
+          "206": {
+            "description": "私有文件，仅 ready 时可用。续传时核 Content-Range，重组完整件后核 sha256。",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}/read": {
+      "post": {
+        "operationId": "read",
+        "summary": "显式推进商家已读水位",
+        "description": "显式推进商家已读水位",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Read"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}/claim": {
+      "post": {
+        "operationId": "claim",
+        "summary": "认领、续租或释放",
+        "description": "认领、续租或释放",
+        "x-required-scope": "reply",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lease"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Claim"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}/cases": {
+      "post": {
+        "operationId": "createCase",
+        "summary": "按选中消息建一份售后单",
+        "description": "按选中消息建一份售后单",
+        "x-required-scope": "operate",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCase"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{case_id}": {
+      "get": {
+        "operationId": "getCase",
+        "summary": "查询当前工单或指定版本",
+        "description": "查询当前工单或指定版本",
+        "x-required-scope": "read",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^case_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{case_id}/actions": {
+      "post": {
+        "operationId": "changeCase",
+        "summary": "按工单版本变更状态或明细",
+        "description": "状态机、冻结条件和归属校验见任务书。除该动作适用的参数外不得提交其他参数。",
+        "x-required-scope": "operate",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^case_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversation_id}/context": {
+      "put": {
+        "operationId": "project",
+        "summary": "更新已核绑定的内部最小状态",
+        "description": "仅用于内部展示。同序号同内容幂等，旧序号、同序号异内容或绑定代号不符返回 409。",
+        "x-required-scope": "project",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^conv_[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "应用错误。代理或传输错误可能返回纯文本。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "成功，始终按当前身份过滤字段。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Context"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,63}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "\\S"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "current_revision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "error"
+        ]
+      },
+      "File": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attachment_id": {
+            "type": "string",
+            "pattern": "^att_[0-9a-f]{32}$"
+          },
+          "original_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "ready",
+              "rejected",
+              "removed",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "attachment_id",
+          "original_name",
+          "size_bytes",
+          "sha256",
+          "state"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "pattern": "^msg_[0-9a-f]{32}$"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "seq": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "sender": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "merchant",
+              "system",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "maxItems": 5
+          },
+          "reply_to": {
+            "type": "string",
+            "pattern": "^msg_[0-9a-f]{32}$"
+          },
+          "client_message_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          }
+        },
+        "required": [
+          "message_id",
+          "conversation_id",
+          "seq",
+          "sender",
+          "text",
+          "received_at",
+          "files"
+        ],
+        "anyOf": [
+          {
+            "properties": {
+              "text": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          },
+          {
+            "properties": {
+              "files": {
+                "minItems": 1
+              }
+            }
+          }
+        ]
+      },
+      "Messages": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "maxItems": 100
+          },
+          "next_after_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_after_seq",
+          "has_more"
+        ]
+      },
+      "VersionFact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "customer_statement",
+              "merchant_confirmed",
+              "display_record",
+              "pc_verified",
+              "delivery_center"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "package_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "delivery_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          }
+        },
+        "required": [
+          "label",
+          "source",
+          "at"
+        ]
+      },
+      "Context": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "context_seq": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "windows"
+            ]
+          },
+          "start_state": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "started",
+              "unknown"
+            ]
+          },
+          "first_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "progress": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "received",
+              "checking",
+              "waiting_customer",
+              "queued",
+              "making",
+              "reviewing",
+              "fixing",
+              "packed",
+              "held",
+              "closed"
+            ]
+          },
+          "history": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "at_least",
+              "unknown"
+            ]
+          },
+          "recorded_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "last_handover_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "last_change": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "handover_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "repeat_minutes": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              120
+            ]
+          },
+          "customer_seen": {
+            "$ref": "#/components/schemas/VersionFact"
+          },
+          "verified_version": {
+            "$ref": "#/components/schemas/VersionFact"
+          },
+          "owner_version": {
+            "$ref": "#/components/schemas/VersionFact"
+          },
+          "sent_version": {
+            "$ref": "#/components/schemas/VersionFact"
+          }
+        },
+        "required": [
+          "binding_revision",
+          "context_seq",
+          "as_of",
+          "source",
+          "start_state",
+          "progress",
+          "history",
+          "recorded_count",
+          "repeat_minutes"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "start_state": {
+                  "const": "started"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "first_started_at"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "first_started_at"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "history": {
+                  "const": "at_least"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "recorded_count": {
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "history": {
+                  "const": "unknown"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "recorded_count": {
+                  "const": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Conversation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "shop_id": {
+            "type": "string",
+            "enum": [
+              "main",
+              "branch02"
+            ]
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "binding": {
+            "type": "string",
+            "enum": [
+              "visitor",
+              "pending",
+              "verified",
+              "frozen"
+            ]
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "order_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "legacy_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "package_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "submission_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sub_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "waiting_customer",
+              "closed"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "human_queue",
+              "human",
+              "assistant"
+            ]
+          },
+          "last_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "last_inbound_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "merchant_read_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "customer_read_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "case_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^case_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "shop_id",
+          "test",
+          "binding",
+          "binding_revision",
+          "revision",
+          "state",
+          "mode",
+          "last_seq",
+          "last_inbound_seq",
+          "merchant_read_seq",
+          "customer_read_seq",
+          "case_ids",
+          "updated_at"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "binding": {
+                  "const": "verified"
+                }
+              }
+            },
+            "then": {
+              "oneOf": [
+                {
+                  "required": [
+                    "order_no",
+                    "order_key"
+                  ],
+                  "not": {
+                    "required": [
+                      "legacy_ref"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "legacy_ref"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "order_key"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "order_no"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "context"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "order_key"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "legacy_ref"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Bootstrap": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "at_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            },
+            "maxItems": 100
+          },
+          "next_page": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "at_cursor",
+          "conversations",
+          "next_page"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^evt_[0-9a-f]{32}$"
+          },
+          "seq": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shop_id": {
+            "type": "string",
+            "enum": [
+              "main",
+              "branch02"
+            ]
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*[.][a-z][a-z0-9_]*$",
+            "description": "已知类型见 x-event-catalog。未知类型仅存储并提醒。"
+          },
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "event_id",
+          "seq",
+          "shop_id",
+          "test",
+          "conversation_id",
+          "type",
+          "resource_id",
+          "revision",
+          "occurred_at"
+        ]
+      },
+      "Events": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "maxItems": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "Read": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "through_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          }
+        },
+        "required": [
+          "through_seq"
+        ]
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "merchant_read_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "merchant_read_seq"
+        ]
+      },
+      "Claim": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "acquire",
+              "renew",
+              "release"
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "operator_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision",
+          "operator_ref"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "renew",
+                    "release"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "lease_id"
+              ]
+            }
+          }
+        ]
+      },
+      "Lease": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "acquired",
+              "renewed",
+              "released"
+            ]
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "revision",
+          "status"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "acquired",
+                    "renewed"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "lease_id",
+                "expires_at"
+              ]
+            }
+          }
+        ]
+      },
+      "Reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "seen_inbound_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "operator_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "client_message_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          },
+          "reply_to": {
+            "type": "string",
+            "pattern": "^msg_[0-9a-f]{32}$"
+          },
+          "based_on_context_seq": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "seen_inbound_seq",
+          "operator_ref",
+          "lease_id",
+          "client_message_id",
+          "text"
+        ]
+      },
+      "CreateCase": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "client_case_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          },
+          "selected_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^msg_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "expected_revision",
+          "client_case_id",
+          "selected_message_ids",
+          "title",
+          "unit"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "pattern": "^msg_[0-9a-f]{32}$"
+          },
+          "position": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove",
+              "replace",
+              "keep",
+              "explain",
+              "correct",
+              "confirm"
+            ]
+          },
+          "previous": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "requested": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "attachment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^att_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "message_id",
+          "position",
+          "action",
+          "requested",
+          "impact"
+        ]
+      },
+      "Detail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "selected_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^msg_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "consultation",
+              "original_omission",
+              "quality_correction",
+              "changed_scope",
+              "new_scope",
+              "conflict",
+              "unknown"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "maxItems": 60
+          },
+          "unchanged": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "maxItems": 40
+          },
+          "format": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 20
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^att_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "maxItems": 40
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "urgent",
+              "promised"
+            ]
+          },
+          "urgency_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "baseline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "customer_seen": {
+            "$ref": "#/components/schemas/VersionFact"
+          },
+          "requested_due": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "package_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "submission_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sub_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "selected_message_ids",
+          "classification",
+          "changes",
+          "unchanged",
+          "format",
+          "attachments",
+          "conflicts",
+          "urgency",
+          "baseline"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "urgency": {
+                  "type": "string",
+                  "enum": [
+                    "urgent",
+                    "promised"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "urgency_reason"
+              ]
+            }
+          }
+        ]
+      },
+      "Case": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "pattern": "^case_[0-9a-f]{32}$"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "waiting_customer",
+              "pending_review",
+              "frozen",
+              "closed"
+            ]
+          },
+          "selected_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^msg_[0-9a-f]{32}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "detail": {
+            "$ref": "#/components/schemas/Detail"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "frozen_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "seen_inbound_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "snapshot_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "close_reason": {
+            "type": "string",
+            "enum": [
+              "explained",
+              "duplicate",
+              "withdrawn",
+              "handed_over",
+              "other"
+            ]
+          },
+          "handover_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          }
+        },
+        "required": [
+          "case_id",
+          "conversation_id",
+          "revision",
+          "binding_revision",
+          "title",
+          "unit",
+          "state",
+          "selected_message_ids",
+          "updated_at"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending_review",
+                    "frozen"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "detail"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "frozen"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "seen_inbound_seq",
+                "snapshot_sha256",
+                "frozen_at"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "closed"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "close_reason"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "close_reason"
+              ],
+              "properties": {
+                "close_reason": {
+                  "const": "handed_over"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "handover_ref"
+              ]
+            }
+          }
+        ]
+      },
+      "CaseAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update",
+              "request_info",
+              "resume",
+              "submit",
+              "freeze",
+              "close",
+              "reopen"
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "detail": {
+            "$ref": "#/components/schemas/Detail"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "seen_inbound_seq": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "close_reason": {
+            "type": "string",
+            "enum": [
+              "explained",
+              "duplicate",
+              "withdrawn",
+              "handed_over",
+              "other"
+            ]
+          },
+          "handover_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,96}$"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "update"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "detail"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "freeze"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "seen_inbound_seq"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "close"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "close_reason",
+                "reason"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "request_info",
+                    "reopen"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "close_reason"
+              ],
+              "properties": {
+                "close_reason": {
+                  "const": "handed_over"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "handover_ref"
+              ]
+            }
+          }
+        ]
+      },
+      "ProjectionReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^conv_[0-9a-f]{32}$"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "context_seq": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "binding_revision",
+          "context_seq",
+          "as_of"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "Machine": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "与收件、交付和网页登录凭据完全隔离。每个操作检查 x-required-scope。"
+      }
+    }
+  },
+  "x-event-catalog": {
+    "conversation.changed": "会话建档、更新、人工接管或重开。resource_id 为 conversation_id",
+    "binding.changed": "绑定或撤权，删除旧权限缓存并重取会话。resource_id 为 conversation_id",
+    "message.created": "新的对客消息，resource_id 为 message_id，revision 为当时的会话版本",
+    "message.changed": "消息纠正、撤回或附件可见性变化。需回读原消息对应范围并失效旧内容",
+    "read.advanced": "已读更新，resource_id 为 conversation_id，仅刷新水位",
+    "case.changed": "工单新建、修改或关闭，resource_id 为 case_id，revision 为工单版本",
+    "context.changed": "电脑状态变化，resource_id 为 conversation_id，仅刷新对应会话，不得回传形成循环",
+    "submission.linked": "关联正式补交，resource_id 为 submission_id，正式资料走原收件流"
+  }
+}

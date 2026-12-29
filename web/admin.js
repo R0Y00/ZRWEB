@@ -16,7 +16,7 @@ async function api(path,body,extra={}){
 }
 window.onunhandledrejection=e=>{if(!$('login').hidden)$('err').textContent=e.reason.message==='请登录'?'':e.reason.message;else alert(e.reason.message)};
 $('login').onsubmit=async e=>{e.preventDefault();await api('login',{password:$('pass').value});$('pass').value='';await load()};
-$('logout').onclick=async()=>{await api('logout',{});location.reload()};
+$('logout').onclick=async()=>{await api('logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith('zr-reply-'))sessionStorage.removeItem(k);location.reload()};
 $('close').onclick=()=>$('drawer').close();
 $('events').onclick=()=>{
  const box=modal('最近操作');
@@ -35,7 +35,14 @@ function showShop(s){
  }))
 }
 async function load(){
- dashboard=await api('dashboard');logged(true);$('centers').hidden=!dashboard.delivery;const stats=$('stats');stats.replaceChildren();
+ dashboard=await api('dashboard');logged(true);$('centers').hidden=!dashboard.delivery&&!dashboard.support;$('deliveryTab').hidden=!dashboard.delivery;$('supportTab').hidden=!dashboard.support;const stats=$('stats');stats.replaceChildren();
+ $('events').hidden=$('inboxTab').hidden=!!dashboard.staff_only;
+ if(dashboard.staff_only){
+  $('inboxPanel').hidden=true;
+  if(document.readyState==='complete')$('supportTab').click();
+  else window.addEventListener('load',()=>$('supportTab').click(),{once:true});
+  return
+ }
  for(const s of dashboard.shops){
  const card=el('div','','paper stat'),top=el('div','','top');
  top.append(el('strong',s.name+(s.active?'':' · 已暂停')),btn('链接与二维码',()=>showShop(s)));

@@ -117,7 +117,7 @@ func (a *app) public(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if parts[1] == "info" && r.Method == "GET" {
-		ok(w, M{"shop": name, "file": a.FileMiB, "total": a.TotalMiB, "count": a.Count, "chunk": chunk, "formats": formats, "contact": a.Contact, "retention": a.Retention})
+		ok(w, M{"support": a.help != nil && a.help.cfg.Shops[shop] == "open", "shop": name, "file": a.FileMiB, "total": a.TotalMiB, "count": a.Count, "chunk": chunk, "formats": formats, "contact": a.Contact, "retention": a.Retention})
 		return
 	}
 	if r.Method != "POST" {
@@ -284,6 +284,9 @@ func (a *app) submit(w http.ResponseWriter, r *http.Request, entry, shop string)
 	if !read(w, r, &s) {
 		return
 	}
+	a.commitSubmission(w, s, entry, shop)
+}
+func (a *app) commitSubmission(w http.ResponseWriter, s submission, entry, shop string) {
 	key := orderKey(shop, s.Number)
 	if key == "" {
 		fail(w, 400, "请检查订单号。以中文、字母或数字开头，可含 - 和 _，请勿加店铺前缀或使用设备保留名。含店铺前缀最多 48 字。")

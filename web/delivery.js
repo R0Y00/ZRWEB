@@ -69,5 +69,6 @@
   }
   render(d.events)
  }
+ window.openDelivery=show;
  $('drawer').addEventListener('close',()=>{$('detail').replaceChildren()})
 })();

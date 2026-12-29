@@ -1,0 +1,270 @@
+'use strict';
+(()=>{
+ const {uid,node,button,send,fmt,shop,bubble,pull,displayed}=Chat, root=$('workbench'),base='/manage/support/';
+ root.innerHTML=`<div class="top"><strong id="supportStats"></strong><button id="deskRefresh">刷新</button></div>
+ <details><summary>客服附件与流量</summary><p id="supportUsage"></p></details>
+ <div class="deskTabs"><button data-pane="list">会话</button><button data-pane="talk">聊天</button><button data-pane="facts">订单与售后</button></div>
+ <div class="panes" data-show="list">
+ <section class="paper list"><form id="chatFilter">
+ <select name="shop" aria-label="店铺"><option value="">全部店铺</option><option value="main">主店</option><option value="branch02">分店02</option></select>
+ <select name="filter" aria-label="筛选"><option value="">全部会话</option><option value="unread">未读</option><option value="queue">待人工</option><option value="pending">待核归属</option><option value="review">新要求待核</option><option value="waiting">等客户</option><option value="aftercare">售后</option><option value="urgent">紧急</option><option value="closed">已关闭</option></select>
+ <input name="q" type="search" placeholder="单号、尾号或回执"><button class="light">查询</button></form><div id="contacts"></div></section>
+ <section class="paper talk"><div id="target">请选择一条会话</div><div id="transcript" class="feed"></div>
+ <div id="answer" hidden class="composer"><div id="assign"></div><div id="replyRef"></div>
+ <textarea id="publicReply" rows="3" maxlength="4000" placeholder="仅填写准备发给客户的文字"></textarea>
+ <div class="top"><button id="copyReply">复制草稿</button><button id="replySend" class="send">发送给客户</button></div></div></section>
+ <section class="paper facts" id="facts">核实客户后再关联订单</section></div>`;
+ const panes=root.querySelector('.panes'),feed=$('transcript'),filter=$('chatFilter');
+ let current=null,watcher,deskStamp='',serial=0;
+ const labels={visitor:'访客',pending:'待核',verified:'已核',frozen:'已冻结',collecting:'整理中',waiting_customer:'等客户',pending_review:'待审核',closed:'已关闭',open:'处理中',not_started:'尚未开工',unknown:'待核',started:'已开工',checking:'核对中',received:'已收到',queued:'排队中',making:'制作中',reviewing:'复核中',fixing:'修改中',packed:'已打包',held:'暂停'};
+ const pane=name=>panes.dataset.show=name;
+ root.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane(b.dataset.pane);mark()});
+ const mark=displayed(feed,async seq=>{
+  const t=current;
+  if(t?.data&&t.data.chat.binding!=='frozen'&&BigInt(seq)>BigInt(t.data.merchant_read_seq))await send(t.url+'read',{through_seq:seq})
+ });
+ function hide(){
+  root.hidden=true;watcher?.abort();current?.abort.abort();current=null;
+  document.querySelector('.desk').classList.remove('wide');$('supportTab').classList.remove('light')
+ }
+ for(const id of ['inboxTab','deliveryTab'])$(id).addEventListener('click',hide);
+ $('supportTab').onclick=()=>{
+  if(!root.hidden)return;
+  $('inboxPanel').hidden=$('outbox').hidden=true;root.hidden=false;
+  $('inboxTab').classList.remove('light');$('deliveryTab').classList.remove('light');$('supportTab').classList.add('light');
+  document.querySelector('.desk').classList.add('wide');pane('list');$('answer').hidden=true;feed.replaceChildren();$('facts').replaceChildren();$('target').textContent='请选择一条会话';
+  watcher=new AbortController();deskStamp='';watch(watcher.signal)
+ };
+ async function desk(wait=false,signal=watcher.signal){
+  const q=new URLSearchParams(new FormData(filter)),version=serial;
+  if(wait&&deskStamp){q.set('since',deskStamp);q.set('wait',23)}
+  const d=await send(base+'desk?'+q,undefined,undefined,signal);
+  if(version!==serial||signal.aborted||!d.items)return;
+  deskStamp=d.cursor;
+  $('supportStats').textContent=(d.test?'隔离测试 · ':'')+'待处理 '+d.waiting+' 条'+(d.oldest?'　最早 '+fmt(d.oldest):'');
+  $('supportUsage').textContent=Object.entries(d.stats).map(([k,v])=>shop(k)+' · 占用及预留 '+size(v.reserved)+' · 今日 '+size(v.today)+' · 未完成 '+v.incomplete+' · 累计出站 '+size(v.outbound)).join(' ｜ ')+'　总配额 '+size(d.quota);
+  const list=$('contacts');list.replaceChildren();
+  if(!d.items.length)list.append(node('p','暂无匹配会话','empty'));
+  for(const m of d.items){
+   const b=button('',()=>open(m.id),'contact'+(m.id===current?.id?' light':''));
+   b.dataset.id=m.id;
+   b.append(node('strong',shop(m.shop)+' · '+(m.key||m.hint||'未绑定')),node('small',labels[m.binding]+' · '+(m.unit||m.id.slice(-6))+' · '+labels[m.state]),node('small',fmt(m.updated)));
+   if(m.unread)b.append(node('span',m.unread+' 未读','tag verified'));
+   if(m.pending||m.requested||m.urgent)b.append(node('span',m.urgent?'紧急':m.requested?'申请修改':'待核变化','tag review'));
+   list.append(b)
+  }
+  if(current)await sync(current)
+ }
+ async function watch(signal){
+  while(!signal.aborted){
+   try{if(!document.hidden)await desk(true,signal);else await new Promise(r=>setTimeout(r,3500))}
+   catch(e){if(signal.aborted)return;if(e.status===401){location.reload();return}
+    $('supportStats').textContent='客服连接中断，正在重连…';await new Promise(r=>setTimeout(r,5000))}
+  }
+ }
+ function refresh(){serial++;deskStamp='';return desk()}
+ filter.onsubmit=e=>{e.preventDefault();refresh()};filter.onchange=refresh;$('deskRefresh').onclick=refresh;
+ const store=t=>'zr-reply-'+t.id;
+ async function open(id){
+  current?.abort.abort();
+  feed.dataset.chat=id;
+  const t=current={id,url:base+'conversations/'+id+'/',msgs:[],abort:new AbortController(),selected:new Set(),pending:JSON.parse(sessionStorage.getItem(store({id}))||'null')};
+  for(const el of root.querySelectorAll('.contact'))el.classList.toggle('light',el.dataset.id===id);
+  $('publicReply').value=t.pending?.text||'';$('replyRef').replaceChildren();feed.replaceChildren();$('answer').hidden=true;$('facts').replaceChildren();$('target').textContent='正在核对发送对象…';pane('talk');
+  await sync(t)
+ }
+ function quote(t,m){
+  t.quote=m?.message_id;$('replyRef').replaceChildren();
+  if(m)$('replyRef').append(button('引用 #'+m.seq+' · 取消',()=>quote(t)))
+ }
+ function title(t){const v=t.data.chat;return shop(v.shop_id)+' · '+(v.order_key||v.legacy_ref||'未绑定')+' · '+(v.unit||'单元待核')+' · 访客 '+t.id.slice(-6)}
+ async function sync(t){
+  if(t!==current)return;
+  if(t.loading){t.again=true;return}
+  t.loading=true;
+  try{
+   const data=await pull(t.url,t.msgs,t.abort.signal);if(t!==current)return;
+   const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<90;
+   t.data=data;const v=data.chat;
+   $('target').textContent=title(t);$('answer').hidden=v.binding==='frozen';
+   feed.replaceChildren();
+   for(const m of t.msgs){
+    const b=bubble(m,true,base+'files/',v.customer_read_seq,x=>quote(t,x),t.msgs);
+    const select=button(t.selected.has(m.message_id)?'已选':'选作依据',()=>{
+     if(t.selected.has(m.message_id))t.selected.delete(m.message_id);else t.selected.add(m.message_id);
+     select.textContent=t.selected.has(m.message_id)?'已选':'选作依据'
+    });b.append(select);
+    if(m.sender==='customer'&&v.context?.start_state==='started'){
+     const delta=Date.parse(m.received_at)-Date.parse(v.context.first_started_at);
+     b.append(node('small',delta<0?'开工前收到 · 并入首稿，核对影响':delta===0?'与开工同秒 · 待核':'开工后收到 · 待判断范围'))
+    }
+    feed.append(b)
+   }
+   if(bottom)feed.scrollTop=feed.scrollHeight;
+   assign(t);facts(t);mark()
+  }catch(e){if(!t.abort.signal.aborted)throw e}
+  finally{t.loading=false;if(t.again){t.again=false;sync(t)}}
+ }
+ const action=async(t,op,extra={})=>{
+  if(t!==current)throw Error('会话已切换');
+  const result=await send(t.url+op,{expected_revision:t.data.chat.revision,...extra});
+  await sync(t);return result
+ };
+ function assign(t){
+  const d=t.data,box=$('assign');box.replaceChildren();
+  $('replySend').disabled=!d.lease||!!t.busy;$('replySend').textContent=t.pending?'重试原回复':'发送给客户';
+  $('publicReply').disabled=!!t.pending;
+  if(d.lease)box.append(node('small','你已认领 · 到 '+d.expires.slice(11,19)),button('释放',()=>action(t,'claim',{action:'release',operator_ref:'web_staff',lease_id:d.lease})));
+  else if(d.holder)box.append(node('small','已有人工处理'),button('接管',()=>confirm('立即终止原处理人的发送权限？')&&action(t,'takeover')));
+  else box.append(button('认领并回复',()=>action(t,'claim',{action:'acquire',operator_ref:'web_staff'}),'light'));
+  if(t.pending)box.append(button('撤销本机重试',async()=>{if(confirm('请先核对是否已经送达。清除重试不会撤回已发送消息。')){sessionStorage.removeItem(store(t));t.pending=null;assign(t)}}))
+ }
+ setInterval(async()=>{
+  const t=current;if(!t?.data||document.hidden||root.hidden)return;
+  const d=t.data;
+  if(d.lease&&Date.parse(d.expires)-Date.now()<55000){
+   try{await action(t,'claim',{action:'renew',operator_ref:'web_staff',lease_id:d.lease})}catch{await sync(t)}
+  }
+  if(t===current&&d.chat.context&&Date.now()-Date.parse(d.chat.context.as_of)>d.fresh_seconds*1000&&d.fresh){d.fresh=false;facts(t)}
+  if(t===current&&d.available&&Date.now()>=Date.parse(d.available.expires)){delete d.available;facts(t)}
+ },15000);
+ $('copyReply').onclick=()=>navigator.clipboard.writeText($('publicReply').value);
+ $('replySend').onclick=async()=>{
+  const t=current;if(!t?.data?.lease||t.busy)return;
+  const d=t.data,v=d.chat,text=$('publicReply').value;
+  if(!text.trim())return;
+  if(!t.pending&&t.baseRev!==undefined&&t.baseRev!==v.revision){alert('起草后会话已更新，请阅读后重新确认。');t.baseRev=v.revision;return}
+  if(!confirm('发给 '+title(t)+'？\n'+text))return;
+  t.pending??={operator_ref:'web_staff',lease_id:d.lease,client_message_id:uid(),expected_revision:v.revision,seen_inbound_seq:v.last_inbound_seq,text,reply_to:t.quote,based_on_context_seq:t.contextSeq};
+  sessionStorage.setItem(store(t),JSON.stringify(t.pending));t.busy=true;assign(t);
+  try{await send(t.url+'messages',t.pending,t.pending.client_message_id);sessionStorage.removeItem(store(t));t.pending=null;t.baseRev=undefined;t.contextSeq=undefined;
+   if(t===current){$('publicReply').value='';quote(t);await sync(t)}
+  }catch(e){alert(e.message+'。先核对送达状态，重试将沿用原请求。');await sync(t)}
+  finally{t.busy=false;if(t===current)assign(t)}
+ };
+ $('publicReply').oninput=()=>{if(current){if(!$('publicReply').value){current.baseRev=undefined;current.contextSeq=undefined}else current.baseRev??=current.data.chat.revision}};
+ function facts(t){
+  const box=$('facts'),d=t.data,v=d.chat,c=v.context;
+  box.replaceChildren();
+  const line=(k,x)=>box.append(node('p',k+'　'+(x||'待核'))),add=(name,fn)=>box.append(button(name,fn));
+  box.append(node('h3',labels[v.binding]+' · '+(v.order_key||v.legacy_ref||d.hint||'未绑定')));
+  if(d.needs_review)box.append(node('p','有未核新要求，锁定的范围保持不变。','warn'));
+  if(d.requested)box.append(node('strong','客户已申请修改'));
+  if(v.binding==='frozen'){add('换绑到空白会话',()=>invite(t,'restore'))}
+  else{
+   if(v.binding!=='verified')add('核实归属',()=>verify(t));
+   add('换机邀请',()=>invite(t,'invite'));
+   add('冻结并撤权',()=>reason(t,'freeze','立即停止本会话客户访问。请输入原因'));
+   add('转人工队列',()=>action(t,'queue'));
+   add('标记待核',()=>reason(t,'review','请记录待核事项'));
+   add('记录核对结果',()=>reason(t,'resolve','请输入核对依据，不会改变订单状态'));
+   add('等待客户',()=>action(t,'state',{state:'waiting_customer'}));
+   add('关闭咨询',()=>action(t,'state',{state:'closed'}))
+  }
+  for(const r of d.receipts)line('第 '+r.batch+' 批',r.id+' · '+fmt(r.at));
+  box.append(node('h3','版本核对'),button('重新查取件状态',()=>sync(t)));
+  if(d.displayed)line('取件页曾显示',d.display_label+' · '+fmt(d.displayed));
+  for(const [key,label] of Object.entries({customer_seen:'客户所见',verified_version:'已验',owner_version:'已交商家',sent_version:'已发客户'})){
+   const f=c?.[key];line(label,f&&f.label+' · '+f.source+' · '+fmt(f.at))
+  }
+  line('查询时可取',d.available?.label);
+  if(d.available&&dashboard.delivery)add('查看对应交付',()=>window.openDelivery(d.available.id));
+  line('生产进度',d.fresh?labels[c.progress]: '待更新');line('核实于',fmt(c?.as_of));line('首次开工',c?.start_state==='started'?fmt(c.first_started_at):labels[c?.start_state]);
+  const history=c?.history==='complete'?'此前已交还 '+c.recorded_count+' 次':c?.history==='at_least'?'至少 '+c.recorded_count+' 次，总次数待核':'历史次数待核';
+  box.append(node('h3','内部售后提醒'),node('p',history+'。咨询不增次。','warn'));
+  if(c?.last_handover_at){
+   line('上次交还',fmt(c.last_handover_at));line('改动',c.last_change);
+   if(c.handover_ref)line('交还别名',c.handover_ref);
+   if(Date.now()-Date.parse(c.last_handover_at)<c.repeat_minutes*60000)line('短期再反馈','错漏优先，普通新增可汇总，不强制等待');
+   if(c.last_change)add('复制已核改动说明',async()=>{const text=prompt('仅保留已核实且可对客的改动，复制不会发送',c.last_change);if(text)await navigator.clipboard.writeText(text)})
+  }
+  if(c&&d.fresh)add('起草版本核对回复',()=>{if(!t.pending){$('publicReply').value='收到，我先核对您手上的版本和本次提到的问题。';t.contextSeq=c.context_seq;t.baseRev=v.revision;pane('talk')}});
+  box.append(node('h3','售后工单 · '+d.cases.length));
+  if(v.binding!=='frozen')add('整理选中消息',()=>create(t));
+  for(const k of d.cases)add(k.title+' · '+labels[k.state]+' · R'+k.revision,()=>ticket(t,k));
+  box.append(node('h3','内部备注与记录'));
+  add('新增内部备注',()=>reason(t,'note','仅内部可见，绝不会发给客户'));
+  for(const e of d.history){const item=node('details');item.append(node('summary',fmt(e.at)+' · '+e.op),node('pre',e.actor+'\n'+JSON.stringify(e.detail,null,2)));box.append(item)}
+ }
+ function reason(t,op,label){const reason=prompt(label);if(reason)return action(t,op,{reason})}
+ async function invite(t,op){
+  const reason=prompt(op==='restore'?'新会话不继承历史，请写明核实依据':'原设备立即失效。仅同一客户可恢复全部历史，请记录核实依据');
+  if(!reason)return;
+  const x=await action(t,op,{reason});prompt('仅经已核渠道发给本人。让客户打开 /help 输入，15 分钟有效',x.invite)
+ }
+ function field(box,label,value='',options){
+  const l=node('label',label),e=node(options?'select':'input');
+  if(options)for(const [key,text] of Object.entries(options))e.append(new Option(text,key));
+  e.value=value||'';l.append(e);box.append(l);return e
+ }
+ function verify(t){
+  const box=modal('核实归属 · '+shop(t.data.shop));
+  box.append(node('p','须通过原可信渠道核实本人。相同单号不会合并历史。'));
+  const no=field(box,'原始订单号',t.data.hint),legacy=field(box,'老单外部标识（与订单号二选一）'),unit=field(box,'设计单元'),pkg=field(box,'分包',t.data.package||'bundle'),why=field(box,'本人及来源核实依据');
+  box.append(button('确认当前范围',async()=>{await action(t,'verify',{order_no:no.value,legacy_ref:legacy.value,unit:unit.value,package_key:pkg.value,reason:why.value});$('drawer').close()},'primary'))
+ }
+ async function create(t){
+  const selected_message_ids=[...t.selected];if(!selected_message_ids.length)return alert('请先在聊天中选作依据。');
+  const title=prompt('本轮问题标题');if(!title)return;
+  const unit=t.data.chat.unit||prompt('设计单元');if(!unit)return;
+  const k=await action(t,'cases',{selected_message_ids,title,unit,client_case_id:uid()});t.selected.clear();ticket(t,k)
+ }
+ const lines=x=>x.split('\n').map(y=>y.trim()).filter(Boolean);
+ function ticket(t,k){
+  const box=modal(k.title+' · '+labels[k.state]+' R'+k.revision);
+  const x=k.detail||{},v=t.data.chat;
+  const perform=async(action,args={})=>{
+   if(t!==current)throw Error('会话已切换');
+   const updated=await send(base+'cases/'+k.case_id+'/actions',{expected_revision:k.revision,action,...args});
+   await sync(t);ticket(t,updated)
+  };
+  const control=(name,op,fn=()=>({}))=>box.append(button(name,()=>{const args=fn();if(args)return perform(op,args)},'light'));
+  box.append(node('p',title(t)+' · '+k.unit));
+  if(k.state==='collecting'){
+   const classification=field(box,'分类',x.classification||'unknown',{unknown:'待核',consultation:'咨询',original_omission:'原需求遗漏',quality_correction:'质量修正',changed_scope:'客户改口',new_scope:'新增范围',conflict:'资料冲突'});
+   const baseline=field(box,'已核底本与文件',x.baseline);
+   const urgency=field(box,'紧急程度',x.urgency||'normal',{normal:'普通',urgent:'紧急',promised:'已有承诺'}),why=field(box,'紧急原因',x.urgency_reason);
+   const due=field(box,'客户期望时间（北京时间）',x.requested_due?.slice(0,16));due.type='datetime-local';
+   function area(name,values=[]){const l=node('label',name),a=node('textarea');a.value=values.join('\n');a.rows=2;l.append(a);box.append(l);return a}
+   const keeps=area('保持不变项（每行一项）',x.unchanged),conflicts=area('未解决冲突（核实并记录依据后清空）',x.conflicts),format=field(box,'格式（逗号分隔）',x.format?.join(','));
+   const selected=new Set([...k.selected_message_ids,...t.selected]),collect=[];
+   for(const m of t.msgs.filter(m=>selected.has(m.message_id))){
+    const section=node('section','','entry');box.append(section);section.append(node('strong','#'+m.seq+' '+m.text));
+    const include=node('input');include.type='checkbox';include.checked=true;section.prepend(include);
+    const pending=(x.changes||[]).filter(a=>a.message_id===m.message_id);
+    const edits=[];
+    function edit(old={}){
+     const group=node('div','','source');section.append(group);
+     const act=field(group,'动作',old.action||'confirm',{confirm:'待确认',remove:'删除',add:'增加',replace:'替换',keep:'保留',correct:'修正',explain:'解释'});
+     const pos=field(group,'图名 / 位置',old.position),previous=field(group,'原值',old.previous),requested=field(group,'本次要求',old.requested||m.text.slice(0,160)),impact=field(group,'关联影响（图签、尺寸、索引等）',old.impact),evidence=field(group,'变更 / 冲突核实依据',old.evidence);
+     edits.push(()=>({message_id:m.message_id,position:pos.value,action:act.value,previous:previous.value||undefined,requested:requested.value,impact:impact.value,evidence:evidence.value||undefined,attachment_ids:m.files.map(f=>f.attachment_id)}))
+    }
+    if(pending.length)pending.forEach(edit);else edit();
+    section.append(button('再加一处改动',()=>edit()));
+    collect.push(()=>include.checked?{m,changes:edits.map(fn=>fn())}:null)
+   }
+   control('保存清单','update',()=>{
+    const rows=collect.map(fn=>fn()).filter(Boolean);
+    return {detail:{...x,classification:classification.value,baseline:baseline.value,urgency:urgency.value,urgency_reason:why.value||undefined,requested_due:due.value?due.value+':00+08:00':undefined,unchanged:lines(keeps.value),conflicts:lines(conflicts.value),format:format.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),selected_message_ids:rows.map(y=>y.m.message_id),changes:rows.flatMap(y=>y.changes),attachments:rows.flatMap(y=>y.m.files.map(f=>f.attachment_id)),package_key:v.package_key,submission_ids:v.submission_ids,customer_seen:x.customer_seen||v.context?.customer_seen}}
+   });
+   if(k.detail)control('提交已保存清单','submit',()=>confirm('仅提交上次保存的内容，请确认已保存。')&&{})
+  }else box.append(node('pre',JSON.stringify(k,null,2)));
+  const why=()=>{const reason=prompt('请记录原因');return reason&&{reason}};
+  if(['collecting','pending_review'].includes(k.state))control('等待客户','request_info',why);
+  if(['waiting_customer','pending_review'].includes(k.state))control('恢复整理','resume');
+  if(k.state==='pending_review')control('锁定范围','freeze',()=>confirm('已核实全部改动、关联与不变项？锁定不授权开工。')&&{seen_inbound_seq:v.last_inbound_seq});
+  if(['closed','frozen'].includes(k.state))control('重开','reopen',why);
+  if(k.state!=='closed')control('关闭工单','close',()=>{
+   const choice=prompt('1 仅解释，2 重复，3 撤回，4 已交还，5 其他','1');
+   const close_reason=['','explained','duplicate','withdrawn','handed_over','other'][Number(choice)],reason=why();
+   return close_reason&&reason&&{close_reason,...reason,handover_ref:choice==='4'?prompt('本机交还别名'):undefined}
+  });
+  box.append(button('查看历史版本',async()=>{const n=prompt('版本序号 1 至 '+k.revision);if(!n)return;
+   const m=await send(base+'cases/'+k.case_id+'?revision='+encodeURIComponent(n));box.append(node('pre',JSON.stringify(m,null,2)));
+   if(m.state==='frozen'){
+    const url=t.url+'snapshot?case='+m.case_id+'&revision='+m.revision;
+    box.append(link('下载封存原件 · SHA-256 '+m.snapshot_sha256,url+'&raw=1',m.case_id+'-r'+m.revision+'.json'),node('pre',JSON.stringify(await send(url),null,2)))
+   }
+  }))
+ }
+})();
