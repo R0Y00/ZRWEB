@@ -8,14 +8,16 @@
 cd /www/wwwroot/ZRWEB && git pull --ff-only
 ```
 
-在宝塔重启原 Go 项目。程序内嵌网页。无需安装新依赖或设置新域名。旧站缺省关闭新功能，原客服继续使用。在线交付开关保持原值，默认关闭。本版没有模型调用、微信导入、自动派工、自动通知或自动发货。
+在宝塔重启原 Go 项目，登录 `/admin`，点击「订单会话」。主店和分店02的网页入口默认开启，旧站没有 `OrderDesk` 或该项为空对象时自动采用此默认值，无需编辑配置或手动迁移。已明确关闭的门店继续保持关闭。电脑端新增增量接口默认关闭，原客服和交付设置保持原值。本版没有模型调用、微信导入、自动派工、自动通知或自动发货。
 
-要先让商家查看主店，只在现有 `config.json` 的第一个左花括号后插入以下成员。已有 `OrderDesk` 时编辑原成员，不重复添加。保存后重启。正式客服需处于 `live`。配置文件位于实际数据目录，通常是 `/www/wwwroot/ZRWEB/data`，旧站可能是 `/www/zrweb-data`。
+## 可选设置
+
+以下为默认值。仅在需要关闭某店入口或开通电脑增量同步时才需要调整 `config.json`。配置文件位于实际数据目录，通常是 `/www/wwwroot/ZRWEB/data`，旧站可能是 `/www/zrweb-data`。
 
 ```text
 "OrderDesk": {
   "main":     {"Visible": true,  "Read": false, "Write": false, "Orders": []},
-  "branch02": {"Visible": false, "Read": false, "Write": false, "Orders": []}
+  "branch02": {"Visible": true,  "Read": false, "Write": false, "Orders": []}
 },
 ```
 

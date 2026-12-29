@@ -12,7 +12,7 @@ import (
 )
 
 // No listener, external calls, production configuration or copied credentials.
-func newDeskFixture(t *testing.T, enabled bool) *app {
+func newDeskFixture(t *testing.T, syncEnabled bool) *app {
 	t.Helper()
 	dir := t.TempDir()
 	if err := initialize(dir); err != nil {
@@ -23,7 +23,7 @@ func newDeskFixture(t *testing.T, enabled bool) *app {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.db.Close() })
-	if enabled {
+	if syncEnabled {
 		for _, shop := range []string{"main", "branch02"} {
 			a.OrderDesk[shop] = deskAccess{Visible: true, Read: true, Write: true, Orders: []string{"000123", "000124"}}
 		}
@@ -33,8 +33,8 @@ func newDeskFixture(t *testing.T, enabled bool) *app {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.help.db.Close() })
-	if a.help.deskReady != enabled {
-		t.Fatal("unexpected migration status")
+	if !a.help.deskReady || len(a.deskShops()) != 2 {
+		t.Fatal("expected both store workspaces")
 	}
 	a.sessions["https://desk.invalid/fake_admin"] = time.Now().Add(time.Hour)
 	return a

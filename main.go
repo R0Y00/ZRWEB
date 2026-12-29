@@ -57,7 +57,8 @@ type Config struct {
 }
 
 func defaults() Config {
-	return Config{map[string]deskAccess{}, supportDefaults(), deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
+	desk := map[string]deskAccess{"main": defaultDeskAccess(), "branch02": defaultDeskAccess()}
+	return Config{desk, supportDefaults(), deliveryDefaults(), "127.0.0.1:8787", 100, 300, 15, 10240, 1024, 3, 24, "如需修改或删除资料，请通过原下单渠道联系店铺。", "资料仅用于处理本单，原件由店铺保管，暂不自动删除。"}
 }
 func (c Config) valid() bool {
 	h, _, err := net.SplitHostPort(c.Listen)

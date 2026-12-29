@@ -27,6 +27,22 @@ type deskAccess struct {
 	Orders               []string
 }
 
+func defaultDeskAccess() deskAccess {
+	return deskAccess{Visible: true, Orders: []string{}}
+}
+
+// JSON decodes each map value into a fresh struct. Keep the web default
+// when a store only overrides its sync settings, but respect Visible:false.
+func (d *deskAccess) UnmarshalJSON(data []byte) error {
+	type settings deskAccess
+	v := settings(defaultDeskAccess())
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	*d = deskAccess(v)
+	return nil
+}
+
 func (a *app) deskShops() []string {
 	shops := []string{}
 	if a.help != nil && a.help.deskReady {

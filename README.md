@@ -2,7 +2,7 @@
 
 ## 订单会话工作台 v1
 
-在现有仓库执行 `git pull --ff-only` 后重启宝塔 Go 项目。两店的新入口和增量接口默认关闭。只需网页查看时，按 [订单会话部署、开关及回退说明](docs/ORDER_DESK.md) 打开相应门店的 `OrderDesk.Visible`。原客服登录、收件、工单和同步继续使用。 [电脑端增量接口](docs/order-desk.openapi.json)
+在现有仓库执行 `git pull --ff-only` 后重启宝塔 Go 项目，登录 `/admin` 即可使用两店的「订单会话」。新旧站默认开启网页入口，无需修改配置。原客服登录、收件、工单和同步继续使用。[电脑端新增增量接口](docs/order-desk.openapi.json)默认关闭，按需查看[开关及回退说明](docs/ORDER_DESK.md)。
 
 ## 同级管理员整站交接
 
