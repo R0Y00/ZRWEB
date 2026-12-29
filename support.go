@@ -31,7 +31,7 @@ type supportConfig struct {
 }
 
 func supportDefaults() supportConfig {
-	return supportConfig{"off", 1024, 300, map[string]string{"main": "open", "branch02": "open"}}
+	return supportConfig{"live", 1024, 300, map[string]string{"main": "open", "branch02": "open"}}
 }
 
 type support struct {

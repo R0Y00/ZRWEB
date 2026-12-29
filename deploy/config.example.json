@@ -1,6 +1,6 @@
 {
   "Support": {
-    "Mode": "off",
+    "Mode": "live",
     "QuotaMiB": 1024,
     "FreshSeconds": 300,
     "Shops": {"main": "open", "branch02": "open"}

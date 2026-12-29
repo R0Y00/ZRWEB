@@ -1,16 +1,20 @@
 # 人工客服与售后 v1
 
-基于 `229e390`，分支 `codex/support-v1`。交付物为 [Linux amd64 单文件](../deploy/zrweb-linux-amd64) 和 [SHA-256 清单](../deploy/SHA256SUMS)。页面、接口约束和虚构样例已嵌入。自行构建需要 Go 1.25.6 或兼容版本，构建目标为 Linux amd64、CGO_ENABLED=0。没有新增常驻服务。浏览器需支持安全上下文、Cookie、站点存储、Web Crypto、fetch、BigInt 和 dialog。
+主分支 `main` 提供 [Linux amd64 单文件](../deploy/zrweb-linux-amd64) 和 [SHA-256 清单](../deploy/SHA256SUMS)。页面、接口约束和虚构样例已嵌入。自行构建需要 Go 1.25.6 或兼容版本，构建目标为 Linux amd64、CGO_ENABLED=0。没有新增常驻服务。浏览器需支持安全上下文、Cookie、站点存储、Web Crypto、fetch、BigInt 和 dialog。
 
 本版仅完成开发构建，未部署。现网版本、面板版本、反代、剩余空间、Windows 面板、取件与同步配置均未核实。[A01–A22](SUPPORT_ACCEPTANCE.md) 中的未测项不代表通过。没有截图、调用次数实测或备份恢复记录。
 
-## 宝塔上另建隔离实例
+## 宝塔现有站点升级
+
+在当前站点的仓库目录执行 `git pull --ff-only`，成功后在宝塔重启原 Go 项目。原配置缺少 `Support` 时，两店自动开放人工客服，无需新建项目或调整域名。用原管理员密码进入 `/admin` 的「客服 / 售后」。客服专用密码首次启动时生成在数据目录下的 `support-live/keys/staff.secret`。若未看到页签，检查 `Support.Mode` 是否明确关闭、运行用户是否有数据目录写权限及项目日志中是否出现 `Support disabled`。
+
+## 可选的独立联调实例
 
 已有正式站继续用原目录和端口。不要在正式项目目录切分支。以下操作在获准使用的独立开发环境进行。示例按宝塔运行用户 www 编写，要求父目录、18787 端口可用，指定的两个新目录此前不存在。
 
 ```sh
 cd /www/wwwroot
-git clone --single-branch -b codex/support-v1 https://github.com/R0Y00/ZRWEB.git ZRWEB-support
+git clone --single-branch -b main https://github.com/R0Y00/ZRWEB.git ZRWEB-support
 cd ZRWEB-support/deploy
 sha256sum -c SHA256SUMS
 chmod 755 zrweb-linux-amd64
@@ -72,7 +76,7 @@ python3 client/support_demo.py --lab /www/zrweb-lab/data
 
 ## 容量、开关和回退
 
-- 老配置缺少 Support 时默认 off。完整示例见 [config.example.json](../deploy/config.example.json)。test 只在带隔离标识的专用目录启动。获准上线后才在正式配置合并 Support 段并改成 live，保留原 Listen、Delivery 和全部既有设置。Shops 中 open 开放，paused 停止新咨询，readonly 停止普通写入，仍可撤权退出。设置修改后在宝塔重启生效。
+- 新安装及旧配置缺少 `Support.Mode` 时默认 `live`。已显式设置的模式保持不变。关闭客服时在配置顶层设置 `"Support": {"Mode": "off"}`，若已有 Support 段则只修改 Mode。完整示例见 [config.example.json](../deploy/config.example.json)。test 只在带隔离标识的专用目录启动。Shops 中 open 开放，paused 停止新咨询，readonly 停止普通写入，仍可撤权退出。设置修改后在宝塔重启生效。
 - 新建 support-test 或 support-live 私有目录，内含 support.db、keys、files、pending。无需手工迁移旧表。聊天每件 20 MiB，每条 5 件合计 50 MiB，2 MiB 分片，正式补交额外占用收件容量。服务端对文件名、类型和摘要做校验，无查毒能力。未发送临时文件 24 小时后清理，已发聊天和工单不自动删除，保留期限和人工清理需商家另定。
 - 正式示例客服附件配额 1024 MiB，隔离版 128 MiB。上传还预留系统空间、未用收件容量和已启用的交付配额。按每天 20 件、平均 2 MiB 估算，30 天新增 1200 MiB，默认约 25 天触顶。若每件再下载两次，每月约 2400 MiB 出站。数据库、备份、补件副本和原站流量另计。两店各一条 25 秒空轮询连续运行一天约 6912 次请求，按 60 秒定时约 2880 次。数量均为测算。首期没有模型或收费通知调用路径。
 - 升级前停同步器和宝塔 Go 项目。私下完整备份实际 ZR_DATA 目录及原程序、版本和校验值，包含隐藏文件、WAL、密钥、附件与 pending，另存于站点外受限位置并校验。仓库原 backup.sh 针对 systemd 的 /var/lib/zrweb，宝塔默认数据目录不同。恢复演练用隔离目录，禁用外联和真实同步，核对权限、撤权情况、工单版本、回执与文件摘要。不要把旧快照直接覆盖有新增记录的在线库。

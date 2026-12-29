@@ -2,7 +2,7 @@
 
 ## 人工客服与售后 v1
 
-默认关闭。现有收件和交付项目无需调整。新功能含手机聊天、正式补件、人工认领、售后工单和 Windows 增量接口。独立开发分支 `codex/support-v1` 提供 Linux x86_64 程序，尚未上线或联调。
+两店人工客服默认开启。新安装或原配置没有 `Support` 的站点，在现有仓库的 `main` 分支执行 `git pull --ff-only` 后重启宝塔 Go 项目，即可用原管理员密码登录 `/admin`，进入「客服 / 售后」。若已明确配置 `Support.Mode` 为 `off`，需改为 `live` 后重启。交付中心开关保持独立。
 
 - [宝塔隔离部署、密码位置、使用方法和回退](docs/SUPPORT.md)
 - [Windows OpenAPI](docs/support.openapi.json) · [两店虚构客户端](client/support_demo.py) · [验收状态](docs/SUPPORT_ACCEPTANCE.md)
