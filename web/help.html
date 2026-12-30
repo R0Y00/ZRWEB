@@ -22,6 +22,14 @@
   <p>发起新咨询，请从店铺收件页、提交回执或取件页进入。</p>
  </div>
  <div class="sheet">
+  <form id="orderConsult" hidden>
+   <label for="consultNo">已有订单咨询</label>
+   <input id="consultNo" name="order_no" type="text" placeholder="粘贴商家给的完整订单号" maxlength="48" required autocomplete="off" autocapitalize="characters" aria-describedby="orderNote">
+   <p id="orderNote">保留开头的 0，不用填批次。</p>
+   <p id="entryError" class="error" role="alert"></p>
+   <button id="withOrder" class="primary" type="submit">带单号咨询 <span aria-hidden="true">→</span></button>
+   <button id="noOrder" class="outline" type="button">下单前咨询 · 无需单号</button>
+  </form>
   <div id="recent"></div>
   <form id="redeem">
    <label>回访邀请码<input id="invite" autocomplete="off" required placeholder="粘贴商家提供的完整邀请码"></label>

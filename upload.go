@@ -117,7 +117,7 @@ func (a *app) public(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if parts[1] == "info" && r.Method == "GET" {
-		ok(w, M{"support": a.help != nil && a.help.cfg.Shops[shop] == "open", "shop": name, "file": a.FileMiB, "total": a.TotalMiB, "count": a.Count, "chunk": chunk, "formats": formats, "contact": a.Contact, "retention": a.Retention})
+		ok(w, M{"shop_id": shop, "support": a.help != nil && a.help.cfg.Shops[shop] == "open", "shop": name, "file": a.FileMiB, "total": a.TotalMiB, "count": a.Count, "chunk": chunk, "formats": formats, "contact": a.Contact, "retention": a.Retention})
 		return
 	}
 	if r.Method != "POST" {

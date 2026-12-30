@@ -31,6 +31,10 @@ func (h *helpRequest) enter(op string) M {
 		h.bump("conversation.changed")
 	} else {
 		token := str(in, "entry")
+		_, typed := in["order_no"]
+		if typed {
+			check(token != "" && str(in, "pickup") == "" && str(in, "submission_id") == "" && str(in, "nonce") == "", 422, "请只选一个咨询入口")
+		}
 		if pickup := str(in, "pickup"); pickup != "" {
 			c := h.app.center
 			check(c != nil, 404, "入口不可用")
@@ -67,6 +71,13 @@ func (h *helpRequest) enter(op string) M {
 				h.chat.Public["submission_ids"] = []any{sid}
 				h.chat.Public["binding"] = "pending"
 				h.event("submission.linked", sid, 1)
+			} else if typed {
+				// A typed number is a routing hint, never proof of identity. Do not
+				// look up the order or attach any receipt in this visitor request.
+				no := strings.ToUpper(strings.TrimSpace(str(in, "order_no")))
+				check(deskNumber(h.Shop, no) && no != "01" && no != "02" && no != "03", 422, "请填写商家给的完整订单号，不能填提交批次")
+				h.chat.Hint, h.chat.TypedOrder = no, true
+				h.chat.Public["binding"] = "pending"
 			}
 		}
 		check(h.cfg.Shops[h.Shop] == "open", 403, "本店暂不接受新咨询")
@@ -110,7 +121,10 @@ func (h *helpRequest) control(op string) M {
 		} else {
 			no := str(in, "order_no")
 			key := orderKey(h.Shop, no)
-			check(key != "" && utf8.RuneCountInString(no) <= 48 && (d.Hint == "" || orderKey(h.Shop, d.Hint) == key) && (d.Package == "" || d.Package == in["package_key"]), 422, "单号或分包不匹配")
+			check(key != "" && utf8.RuneCountInString(no) <= 48 && (d.Hint == "" || d.TypedOrder || orderKey(h.Shop, d.Hint) == key) && (d.Package == "" || d.Package == in["package_key"]), 422, "单号或分包不匹配")
+			if d.TypedOrder && orderKey(h.Shop, d.Hint) != key {
+				check(in["correct_hint"] == true, 422, "与客户填写的单号不同，须确认更正")
+			}
 			v["order_no"] = no
 			v["order_key"] = key
 		}
@@ -248,7 +262,7 @@ func (h *helpRequest) desk() M {
 		if filter != "" && !map[string]bool{"unread": d.Unread > 0, "queue": v["mode"] == "human_queue" && v["state"] != "closed", "waiting": v["state"] == "waiting_customer", "aftercare": d.Requested || len(arr(v, "case_ids")) > 0, "urgent": d.Urgent, "pending": v["binding"] != "verified", "closed": v["state"] == "closed", "review": d.NeedsReview}[filter] {
 			continue
 		}
-		items = append(items, M{"id": v["conversation_id"], "shop": v["shop_id"], "binding": v["binding"], "key": v["order_key"], "hint": d.Hint, "unit": v["unit"], "state": v["state"], "mode": v["mode"], "updated": v["updated_at"], "unread": d.Unread, "urgent": d.Urgent, "pending": d.NeedsReview, "requested": d.Requested})
+		items = append(items, M{"id": v["conversation_id"], "shop": v["shop_id"], "binding": v["binding"], "key": v["order_key"], "hint": d.Hint, "typed_order": d.TypedOrder, "unit": v["unit"], "state": v["state"], "mode": v["mode"], "updated": v["updated_at"], "unread": d.Unread, "urgent": d.Urgent, "pending": d.NeedsReview, "requested": d.Requested})
 	}
 	must(rows.Err())
 	rows.Close()
@@ -296,6 +310,9 @@ func (h *helpRequest) thread() M {
 	out["suggested"] = fmt.Sprintf("%02d", batch+1)
 	out["receipts"] = receipts
 	if h.visitor {
+		if d.TypedOrder && v["binding"] == "pending" {
+			out["entered_no"] = d.Hint
+		}
 		if d.VersionLabel != "" {
 			out["display_label"] = d.VersionLabel
 		}
@@ -303,6 +320,7 @@ func (h *helpRequest) thread() M {
 	}
 	out["chat"] = v
 	out["hint"] = d.Hint
+	out["typed_order"] = d.TypedOrder
 	out["package"] = d.Package
 	out["displayed"] = d.Displayed
 	out["display_label"] = d.VersionLabel

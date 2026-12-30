@@ -7,6 +7,14 @@
 .start p,.help details p,.facts p,#supportUsage{font-size:14px;color:var(--sub);overflow-wrap:anywhere}
 .start .hero p{color:#e3edff}
 .start .hero h1{font-size:clamp(20px,5vw,26px)}
+#orderConsult{border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:22px}
+#orderConsult label{font-weight:700;font-size:17px}
+#consultNo{margin-top:10px;font-size:16px}
+#orderConsult button{width:100%;justify-content:center;min-height:46px;margin-top:12px;gap:12px}
+#orderNote{margin:8px 0 3px;line-height:1.6}
+#entryError:not(:empty){color:#b4372b;margin-top:8px}
+.start.consulting .hero{padding-block:22px}
+.start.consulting #redeem{display:none}
 #redeem p{margin-top:9px;font-size:13px}
 #recent:not(:empty){display:grid;gap:7px;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
 #recent:not(:empty)::before{content:"本机的对话";font-weight:650}

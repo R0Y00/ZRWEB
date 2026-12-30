@@ -73,8 +73,14 @@ func (h *helpRequest) orderList(shop string) M {
 	args := []any{shops[0], shops[len(shops)-1]}
 	pending := ` FROM od_links l LEFT JOIN od_orders o ON o.shop=l.shop AND o.number=l.number
  WHERE l.shop IN (?,?) AND l.available=1 AND o.number IS NULL`
+	// Search in the pending list without turning unverified numbers into order links.
+	pendingArgs := append([]any{}, args...)
+	if filter == "pending" && term != "" {
+		pending += " AND EXISTS(SELECT 1 FROM chats c WHERE c.id=l.chat AND (instr(upper(coalesce(NULLIF(l.number,''), json_extract(cast(c.doc as text),'$.Hint'),'')),upper(?))>0 OR instr(upper(coalesce(json_extract(cast(c.doc as text),'$.Public.legacy_ref'),'')),upper(?))>0))"
+		pendingArgs = append(pendingArgs, term, term)
+	}
 	var waiting int
-	must(h.tx.QueryRow("SELECT count(*)"+pending, args...).Scan(&waiting))
+	must(h.tx.QueryRow("SELECT count(*)"+pending, pendingArgs...).Scan(&waiting))
 	where := " FROM od_orders o WHERE o.shop IN (?,?)"
 	if term != "" {
 		where += ` AND (instr(upper(o.number),upper(?))>0 OR (o.shop='branch02' AND '分店02-'||o.number=upper(?))
@@ -90,7 +96,7 @@ func (h *helpRequest) orderList(shop string) M {
 	check(known, 400, "筛选条件错误")
 	list := []M{}
 	if filter == "pending" {
-		rows := rowsOf(h.tx, `SELECT l.chat,l.shop,l.stamp,l.binding,l.number,(SELECT doc FROM chats WHERE id=l.chat)`+pending+" ORDER BY l.stamp DESC,l.chat LIMIT ? OFFSET ?", args[0], args[1], size, page*size)
+		rows := rowsOf(h.tx, `SELECT l.chat,l.shop,l.stamp,l.binding,l.number,(SELECT doc FROM chats WHERE id=l.chat)`+pending+" ORDER BY l.stamp DESC,l.chat LIMIT ? OFFSET ?", append(pendingArgs, size, page*size)...)
 		defer rows.Close()
 		for rows.Next() {
 			var cid, store, at, n string
@@ -103,7 +109,27 @@ func (h *helpRequest) orderList(shop string) M {
 			if v["binding"] == "frozen" {
 				continue
 			}
-			list = append(list, M{"id": cid, "shop": store, "stamp": at, "binding": binding, "status": v["binding"], "unread": d.Unread, "number": n, "alias": v["legacy_ref"]})
+			item := M{"id": cid, "shop": store, "stamp": at, "binding": binding, "status": v["binding"], "unread": d.Unread, "number": n, "alias": v["legacy_ref"]}
+			if v["binding"] == "pending" && d.Hint != "" {
+				item["hint"] = d.Hint
+				if d.TypedOrder {
+					var present bool
+					must(h.tx.QueryRow("SELECT EXISTS(SELECT 1 FROM od_orders WHERE shop=? AND number=?)", store, d.Hint).Scan(&present))
+					var initial, total int
+					must(h.app.db.QueryRow("SELECT count(CASE WHEN cast(batch AS INTEGER)=1 THEN 1 END),count(*) FROM subs WHERE shop=? AND okey=?", store, orderKey(store, d.Hint)).Scan(&initial, &total))
+					switch {
+					case initial > 1:
+						item["match"] = "multiple"
+					case present || initial == 1:
+						item["match"] = "exact"
+					case total > 0:
+						item["match"] = "partial"
+					default:
+						item["match"] = "unknown"
+					}
+				}
+			}
+			list = append(list, item)
 		}
 		must(rows.Err())
 	} else {

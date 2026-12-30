@@ -104,4 +104,5 @@ async function details(key){
 }
 $('prev').onclick=()=>{page--;orders()};$('next').onclick=()=>{page++;orders()};
 $('filters').onsubmit=e=>{e.preventDefault();page=0;orders()};$('filters').onreset=()=>{page=0;setTimeout(orders)};
-$('refresh').onclick=load;load()
+$('refresh').onclick=load;
+load().catch(e=>{if($('login').hidden||e.message!=='请登录')$('err').textContent=e.message})

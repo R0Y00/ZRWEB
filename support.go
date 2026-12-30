@@ -68,6 +68,7 @@ type dialogue struct {
 	Device, Until, Invite, Deadline                           string
 	Lease, Operator, Owner, Expires                           string
 	Hint, Package, Delivery, Version, VersionLabel, Displayed string
+	TypedOrder                                                bool `json:",omitempty"`
 	PendingSince, LastReply                                   string
 	Unread                                                    int
 	NeedsReview, Requested, Urgent                            bool
