@@ -59,7 +59,7 @@
    b.dataset.id=m.id;
    const who=node('div','','contactTitle');
    who.append(node('span',shop(m.shop),m.shop==='main'?'store':'store branch'),node('strong',m.key||m.hint||'未绑定'));
-   b.append(who,node('small',labels[m.binding]+' · '+(m.unit||m.id.slice(-6))+' · '+labels[m.state]),node('small',fmt(m.updated)));
+   b.append(who,node('small',(m.typed_order&&m.binding==='pending'?'客户填号 · 待核本人':labels[m.binding])+' · '+(m.unit||m.id.slice(-6))+' · '+labels[m.state]),node('small',fmt(m.updated)));
    if(m.unread)b.append(node('span',m.unread+' 未读','tag verified'));
    if(m.pending||m.requested||m.urgent)b.append(node('span',m.urgent?'紧急':m.requested?'申请修改':'待核变化',m.urgent?'tag failed':'tag review'));
    list.append(b)
@@ -204,6 +204,7 @@
   const box=$('facts'),d=t.data,v=d.chat,c=v.context;
   box.replaceChildren();
   const line=(k,x)=>box.append(factRow(k,x)),add=(name,fn,cls='')=>box.append(button(name,fn,cls));
+  if(d.typed_order&&v.binding==='pending')box.append(node('p','单号由客户填写，请核对下单渠道或原回执后再绑定。'));
   box.append(node('h3',labels[v.binding]+' · '+(v.order_key||v.legacy_ref||d.hint||'未绑定')));
   if(d.needs_review)box.append(node('p','有未核新要求，锁定的范围保持不变。','warn'));
   if(d.requested)box.append(node('strong','客户已申请修改'));
@@ -268,7 +269,10 @@
   const box=modal('核实归属 · '+shop(t.data.shop));
   box.append(node('p','须通过原可信渠道核实本人。相同单号不会合并历史。'));
   const no=field(box,'原始订单号',t.data.hint),legacy=field(box,'老单外部标识（与订单号二选一）'),unit=field(box,'设计单元'),pkg=field(box,'分包',t.data.package||'bundle'),why=field(box,'本人及来源核实依据');
-  box.append(button('确认当前范围',async()=>{await action(t,'verify',{order_no:no.value,legacy_ref:legacy.value,unit:unit.value,package_key:pkg.value,reason:why.value});$('drawer').close()},'primary'))
+  box.append(button('确认当前范围',async()=>{
+   const correct_hint=!!t.data.typed_order&&no.value.trim().toUpperCase()!==t.data.hint;
+   if(correct_hint&&!await Panels.confirm('原填 '+t.data.hint+'，改为 '+no.value.trim()+'。请先核对原单和本人。','更正客户填号'))return;
+   await action(t,'verify',{correct_hint,order_no:no.value.trim(),legacy_ref:legacy.value,unit:unit.value,package_key:pkg.value,reason:why.value});$('drawer').close()},'primary'))
  }
  async function create(t){
   const selected_message_ids=[...t.selected];if(!selected_message_ids.length)return Panels.notice('请先在聊天中选作依据。');

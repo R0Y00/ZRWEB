@@ -67,7 +67,7 @@
   }
  }
  function filter(k){
-  tab=k;page=0;search.disabled=k==='pending';clear();pane('list');list.replaceChildren();loadList()
+  tab=k;page=0;search.placeholder=k==='pending'?'搜索客户填写的单号或尾号':'搜索完整号、尾号或已核旧编号';clear();pane('list');list.replaceChildren();loadList()
  }
  function orderRow(item){
   const pending=tab==='pending',b=btn('',()=>pending?review(item):choose(item));
@@ -75,8 +75,9 @@
   const avatar=div('od-avatar',pending?'待核':item.number.slice(-4));
   if(item.unread)avatar.append(node('b',String(item.unread)));
   const body=div('od-body'),head=div('od-line');
-  head.append(node('strong',pending?item.alias||item.key||item.number||'咨询 '+item.id.slice(-6):item.key),small(item.stamp?fmt(item.stamp).slice(5,16):''));
-  const summary=pending?(item.status==='verified'?'已核身份 · 正式订单待登记':titles[item.status]||'请核对来源'):item.preview||titles[item.kind]||'暂无业务动态';
+  head.append(node('strong',pending?item.alias||item.key||item.number||item.hint||'咨询 '+item.id.slice(-6):item.key),small(item.stamp?fmt(item.stamp).slice(5,16):''));
+  const match={exact:'同店单号匹配 · 待核本人',multiple:'同店多次首交 · 核对回执',partial:'仅有补充资料 · 核对来源',unknown:'同店未匹配 · 核对单号'}[item.match];
+  const summary=pending?(match?match: item.hint?'带来源凭据 · 待核本人':item.status==='verified'?'已核身份 · 正式订单待登记':titles[item.status]||'请核对来源'):item.preview||titles[item.kind]||'暂无业务动态';
   const tags=div('od-tags');
   tags.append(node('span',shop(item.shop)));
   if(!pending){
@@ -94,7 +95,7 @@
   if(root.hidden)return;
   listAbort?.abort();listAbort=new AbortController();const id=++version;
   try{
-   const r=await send(base+'order-desk/orders?'+query({page,shop:store.value,q:tab==='pending'?'':search.value.trim(),filter:tab}),undefined,undefined,listAbort.signal);
+   const r=await send(base+'order-desk/orders?'+query({page,shop:store.value,q:search.value.trim(),filter:tab}),undefined,undefined,listAbort.signal);
    if(id!==version||root.hidden)return;
    const top=list.scrollTop;
    $('odEnv').textContent=r.test?'隔离测试':'';
@@ -127,7 +128,7 @@
   await window.openSupportChat(item.id,item.binding)
  }
  $('odAdd').onclick=()=>register();
- $('odPending').onclick=()=>filter(tab==='pending'?'all':'pending');
+ $('odPending').onclick=()=>{search.value='';filter(tab==='pending'?'all':'pending')};
  $('odPrev').onclick=()=>{if(page){page--;list.scrollTop=0;loadList()}};
  $('odNext').onclick=()=>{page++;list.scrollTop=0;loadList()};
  store.onchange=()=>filter(tab);search.oninput=()=>{clearTimeout(delay);delay=setTimeout(()=>filter(tab),250)};

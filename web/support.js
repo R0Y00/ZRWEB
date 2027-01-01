@@ -6,8 +6,8 @@
  const draft=()=> 'zr-draft-'+cid;
  const recent=()=>JSON.parse(localStorage.getItem('zr-chats')||'[]');
  function remember(items){localStorage.setItem('zr-chats',JSON.stringify(items.slice(0,25)))}
- function visit(d){
-  remember([{id:d.conversation_id,shop:d.shop_id},...recent().filter(x=>x.id!==d.conversation_id)]);
+ function visit(d,tail=''){
+  remember([{id:d.conversation_id,shop:d.shop_id,tail},...recent().filter(x=>x.id!==d.conversation_id)]);
   location.replace('/help#'+d.conversation_id);location.reload()
  }
  $('home').onclick=()=>{history.replaceState(null,'','/help');location.reload()};
@@ -26,7 +26,9 @@
    const box=$('feed'),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<85;
    view=await pull(base,historyList);
    $('brand').textContent=shop(view.shop)+' · 人工客服'+(view.test?'（测试）':'');
-   $('tip').textContent=(view.display_label?'咨询版本 '+view.display_label+' · ':'')+'收藏本页回访 · 回执与访问设置';
+   const number=view.order_no||view.entered_no;
+   if(number&&recent().find(v=>v.id===cid)?.tail!==number.slice(-4))remember(recent().map(v=>v.id===cid?{...v,tail:number.slice(-4)}:v));
+   $('tip').textContent=(number?'订单 '+number+(view.entered_no?' · 待核实':'')+' · ':'')+(view.display_label?'咨询版本 '+view.display_label+' · ':'')+'收藏本页回访 · 回执与访问设置';
    $('formal').hidden=!view.supplement;
    $('receipts').replaceChildren(...view.receipts.map(r=>node('p','第 '+r.batch+' 批 · '+fmt(r.at)+' · 回执 '+r.id)));
    box.replaceChildren();
@@ -157,11 +159,53 @@
   catch(e){if(e.status&&e.status<500&&e.status!==429)formalPending=null;Panels.notice(e.message+(formalPending?'，请原样重试':' '))}
   finally{if(!formalPending)sessionStorage.removeItem(draft()+'-formal');else $('supplement').close();$('submit').disabled=false}
  };
+ function chooseEntry(data){
+  const form=$('orderConsult'),no=$('consultNo'),buttons=[$('withOrder'),$('noOrder')];
+  $('start').classList.add('consulting');
+  document.querySelector('#start h1').textContent='咨询店铺';
+  document.querySelector('#start .hero p').textContent='填单号或继续本机的对话。';
+  if(data.shop_id)$('brand').textContent=shop(data.shop_id)+' · 人工客服';
+  form.hidden=false;no.value=data.orderDraft||'';
+  let busy=false;
+  async function begin(number){
+   if(busy)return;
+   const error=$('entryError');error.textContent='';
+   if(number!==null&&(!number||/^0[123]$/.test(number))){
+    error.textContent='请填原订单号，01、02、03 是提交批次。';no.focus();return
+   }
+   busy=true;buttons.forEach(b=>b.disabled=true);no.readOnly=true;
+   try{
+    // Only a valid device cookie can resume a conversation. A matching
+    // suffix is a local lookup shortcut, never sufficient to open a thread.
+    if(number&&data.shop_id){
+     for(const v of recent().filter(v=>v.shop===data.shop_id&&v.tail===number.slice(-4)&&/^conv_[a-f0-9]{32}$/.test(v.id))){
+      let old;
+      try{old=await send('/help/'+v.id+'/thread')}catch(e){
+       if([401,403,404,410].includes(e.status))continue;
+       throw e
+      }
+      if(old.shop===data.shop_id&&old.state!=='closed'&&(old.order_no||old.entered_no||'').trim().toUpperCase()===number){
+       sessionStorage.removeItem('zr-entry');visit({conversation_id:v.id,shop_id:v.shop},v.tail);return
+      }
+     }
+    }
+    const d=await send('/help/start',{entry:data.entry,...(number?{order_no:number}:{})});
+    sessionStorage.removeItem('zr-entry');visit(d,number?number.slice(-4):'')
+   }catch(e){error.textContent=e.message;busy=false;buttons.forEach(b=>b.disabled=false);no.readOnly=false}
+  }
+  form.onsubmit=e=>{e.preventDefault();begin(no.value.trim().toUpperCase())};
+  $('noOrder').onclick=()=>begin(null)
+ }
  async function boot(){
-  for(const v of recent())$('recent').append(button(shop(v.shop)+' · 咨询 '+v.id.slice(-6),()=>{location.hash=v.id;location.reload()},'light'));
+  const entry=location.hash==='#new'?JSON.parse(sessionStorage.getItem('zr-entry')||'null'):null;
+  for(const v of recent()){
+   if(entry?.shop_id&&entry.shop_id!==v.shop)continue;
+   $('recent').append(button(shop(v.shop)+(v.tail?' · 订单尾号 '+v.tail:'')+' · 咨询 '+v.id.slice(-6),()=>{sessionStorage.removeItem('zr-entry');location.hash=v.id;location.reload()},'light'))
+  }
   cid=location.hash.slice(1);
   if(cid==='new'){
-   const data=JSON.parse(sessionStorage.getItem('zr-entry')||'null');if(!data)return;
+   const data=entry;if(!data)return;
+   if(data.entry&&!data.submission_id&&!data.pickup){chooseEntry(data);return}
    const d=await send('/help/start',data);sessionStorage.removeItem('zr-entry');visit(d);return
   }
   if(!/^conv_[a-f0-9]{32}$/.test(cid))return;
