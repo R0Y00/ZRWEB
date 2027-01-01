@@ -90,6 +90,7 @@ details p{margin-top:6px;overflow-wrap:anywhere}
 .kicker .icon{color:#ffda82}
 .hero p{margin-top:6px;color:#e3edff;font-size:14px;max-width:65%}
 .portal #ask{color:var(--blue)}
+.entry-request{overflow-wrap:anywhere;user-select:all}
 .row{align-items:flex-start;gap:16px}
 .row label:first-child{flex:1;min-width:0}
 .row label:last-child{width:26%;min-width:90px}

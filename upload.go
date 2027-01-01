@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -100,16 +102,79 @@ func (a *app) discard(k string) error {
 	_, e := a.db.Exec("DELETE FROM files WHERE id=? AND sub=''", k)
 	return e
 }
+
+var intakeToken = regexp.MustCompile("^[0-9a-f]{32}$")
+
+// Chat apps may insert whitespace or copy sentence punctuation with a link.
+// Normalize page navigations only. Never guess a missing token or a shop.
+func (a *app) intakePage(w http.ResponseWriter, r *http.Request) {
+	raw := strings.TrimPrefix(r.URL.Path, "/s/")
+	token := strings.Map(func(c rune) rune {
+		if unicode.IsSpace(c) || strings.ContainsRune("\u200b\u200c\u200d\u2060\ufeff", c) {
+			return -1
+		}
+		if c >= 'A' && c <= 'F' {
+			return c + ('a' - 'A')
+		}
+		return c
+	}, raw)
+	token = strings.TrimRight(token, "/.,;!?，。；！？、）】》」』”’)]>\"'")
+	reason := "invalid_format"
+	status := http.StatusNotFound
+	if intakeToken.MatchString(token) {
+		var active bool
+		err := a.db.QueryRow("SELECT active FROM shops WHERE token=?", token).Scan(&active)
+		switch {
+		case err == sql.ErrNoRows:
+			reason = "unknown_token"
+		case err != nil:
+			reason, status = "lookup_error", http.StatusServiceUnavailable
+		case !active:
+			reason = "paused"
+		default:
+			// The form derives its upload and consultation paths from location.pathname.
+			if path := "/s/" + token; r.URL.EscapedPath() != path {
+				http.Redirect(w, r, path, http.StatusFound)
+				return
+			}
+			http.ServeFileFS(w, r, pages, "web/form.html")
+			return
+		}
+	}
+	requestID := w.Header().Get("X-Request-ID")
+	log.Printf("intake_page request_id=%s status=%d reason=%s", requestID, status, reason)
+	if !strings.Contains(r.Header.Get("Accept"), "text/html") && r.Header.Get("Sec-Fetch-Dest") != "document" {
+		if status == http.StatusServiceUnavailable {
+			fail(w, status, "收件服务暂时不可用，请稍后再试")
+		} else {
+			missing(w)
+		}
+		return
+	}
+	guide := "请重新扫描商家发来的收件二维码，或复制完整链接到浏览器打开。"
+	if status == http.StatusServiceUnavailable {
+		guide = "收件服务暂时不可用，请稍后刷新页面。"
+	}
+	page, err := pages.ReadFile("web/entry-error.html")
+	if err != nil {
+		internal(w)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	io.WriteString(w, strings.NewReplacer("{{guide}}", guide, "{{request_id}}", html.EscapeString(requestID)).Replace(string(page)))
+}
+
 func (a *app) public(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/s/"), "/")
+	if r.Method == "GET" && !(len(parts) == 2 && parts[1] == "info") {
+		a.intakePage(w, r)
+		return
+	}
 	entry := parts[0]
 	var shop, name string
 	if a.db.QueryRow("SELECT id,name FROM shops WHERE token=? AND active=1", entry).Scan(&shop, &name) != nil {
 		missing(w)
-		return
-	}
-	if len(parts) == 1 && r.Method == "GET" {
-		http.ServeFileFS(w, r, pages, "web/form.html")
 		return
 	}
 	if len(parts) != 2 {
